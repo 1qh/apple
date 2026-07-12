@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 ROOT = Path(__file__).resolve().parents[2]
-EXCLUDED_DIRS = {'.git', '.build', '.swiftpm', 'DerivedData', 'build', 'node_modules'}
+EXCLUDED_DIRS = {'.git', '.build', '.swiftpm', 'DerivedData', 'build', 'node_modules', '__pycache__'}
 
 
 @dataclass(frozen=True)
@@ -120,11 +120,12 @@ blocked = re.compile(r'\b(chat|truecare|sse|citation|streaming)\b', re.IGNORECAS
 allow = {
     pathlib.Path('tools/lint/run-all'),
 }
+skip_dirs = {'.git', '.build', '.swiftpm', 'DerivedData', 'build', 'node_modules', '__pycache__'}
 violations = []
 for path in pathlib.Path('.').rglob('*'):
     if not path.is_file():
         continue
-    if any(part in {'.git', '.build', '.swiftpm'} for part in path.parts):
+    if any(part in skip_dirs for part in path.parts):
         continue
     if path in allow:
         continue
