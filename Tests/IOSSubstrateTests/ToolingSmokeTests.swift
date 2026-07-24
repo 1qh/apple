@@ -102,6 +102,7 @@ private func iosxCommandSmokeArguments() -> [(String, [String])] {
         ("lint lychee", ["lint", "lychee", "--version"]),
         ("fmt shfmt", ["fmt", "shfmt", "--version"]),
         ("fmt taplo", ["fmt", "taplo", "--version"]),
+        ("fmt markdown", ["fmt", "markdown", "--version"]),
         ("lint false-green", ["lint", "false-green", "--selftest"]),
         ("lint no-direct-bundle-config", ["lint", "no-direct-bundle-config", "--selftest"]),
         ("lint no-raw-localized-description", ["lint", "no-raw-localized-description", "--selftest"]),

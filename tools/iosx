@@ -99,6 +99,7 @@ lint taplo-format	iosx lint taplo-format <taplo path args...>	run Taplo TOML for
 lint lychee	iosx lint lychee <markdown path args...>	run Lychee in offline no-progress mode
 fmt shfmt	iosx fmt shfmt <shfmt path args...>	format shell scripts with substrate strict flags
 fmt taplo	iosx fmt taplo <taplo path args...>	format TOML files with Taplo
+fmt markdown	iosx fmt markdown <flowmark path args...>	format Markdown with Flowmark (semantic breaks, safe cleanups)
 lint false-green	iosx lint false-green <path>...	reject verification scripts that can hide pipeline failures
 lint no-direct-bundle-config	iosx lint no-direct-bundle-config <swift-root>...	reject direct Bundle.main Info.plist reads in Swift code
 lint no-raw-localized-description	iosx lint no-raw-localized-description <swift-root>...	reject raw Error.localizedDescription usage in Swift code
@@ -144,6 +145,7 @@ checkmake
 codesign
 editorconfig-checker
 file
+flowmark
 git
 ipconfig
 jq
@@ -379,6 +381,14 @@ case "${1:-}" in
           exec taplo --version
         fi
         exec taplo format "$@"
+        ;;
+      markdown)
+        shift
+        command -v flowmark >/dev/null 2>&1 || fail 'missing required tool: flowmark'
+        if [ "${1:-}" = "--version" ]; then
+          exec flowmark --version
+        fi
+        exec flowmark --semantic --cleanups --inplace --nobackup "$@"
         ;;
       *)
         usage >&2
