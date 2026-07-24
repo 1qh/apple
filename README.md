@@ -1,7 +1,7 @@
 # iOS substrate
 
 Reusable SwiftUI app substrate. Docs live in the sibling
-`../ios-substrate-docs` repository.
+`../ios-substrate-doc` repository.
 
 ## Current baseline
 
