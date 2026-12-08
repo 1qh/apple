@@ -45,17 +45,17 @@ PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "raw impact haptic generator",
         re.compile(r"\bUIImpactFeedbackGenerator\s*\("),
-        "Apple.HapticFeedback",
+        "SwiftUI .sensoryFeedback",
     ),
     (
         "raw notification haptic generator",
         re.compile(r"\bUINotificationFeedbackGenerator\s*\("),
-        "Apple.HapticFeedback",
+        "SwiftUI .sensoryFeedback",
     ),
     (
         "raw selection haptic generator",
         re.compile(r"\bUISelectionFeedbackGenerator\s*\("),
-        "Apple.HapticFeedback",
+        "SwiftUI .sensoryFeedback",
     ),
     (
         "direct LocalAuthentication context construction",
@@ -217,6 +217,18 @@ def scan_paths(paths: list[str]) -> list[str]:
     return findings
 
 
+def stale_remedies() -> list[str]:
+    """Name each `Apple.<Type>` remedy whose type the package no longer declares.
+
+    A removed primitive otherwise leaves its advice behind.
+    """
+    root = MANIFEST.parent / "Sources" / "Apple"
+    sources = "\n".join(path.read_text() for path in root.rglob("*" + SWIFT_EXTENSION))
+    named = {name for _, _, remedy in PATTERNS for name in re.findall(r"\bApple\.(\w+)", remedy)}
+    declaration = r"\b(?:struct|enum|class|actor|protocol|typealias)\s+"
+    return sorted(name for name in named if not re.search(declaration + name + r"\b", sources))
+
+
 def selftest() -> None:
     bad = """
 import SwiftUI
@@ -313,7 +325,7 @@ struct FlowLayout: Layout {}
         len(bad_findings) == len(PATTERNS) + 1,
         len(scan_text(good)) == 0,
         len(scan_text(allow)) == 0,
-        all("Apple" in finding for finding in bad_findings),
+        stale_remedies() == [],
     ]
     with tempfile.TemporaryDirectory() as temporary_directory:
         temporary_path = pathlib.Path(temporary_directory)
