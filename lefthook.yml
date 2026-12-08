@@ -1,4 +1,9 @@
 pre-push:
   commands:
     gate:
-      run: tools/lint/run-all
+      run: >-
+        if [ -n "$(git status --porcelain)" ]; then
+        echo "pre-push: the tree holds uncommitted or untracked changes, so the gate would judge a tree other than the one pushed; commit or remove them" >&2;
+        exit 1;
+        fi;
+        tools/lint/run-all

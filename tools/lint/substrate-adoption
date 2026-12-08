@@ -13,6 +13,19 @@ import tempfile
 SKIP_DIRS = {".git", ".build", ".swiftpm", "build", "DerivedData", "node_modules", "Pods"}
 SWIFT_EXTENSION = ".swift"
 ALLOW = re.compile(r"substrate-adoption-allow:")
+MANIFEST = pathlib.Path(__file__).resolve().parents[2] / "Package.swift"
+
+
+def platform_floor(manifest: pathlib.Path) -> int:
+    """Read the lowest major OS version the Apple package's manifest declares; refuse a manifest that declares none."""
+    majors = [int(major) for major in re.findall(r"\.(?:iOS|macOS)\(\s*\"(\d+)", manifest.read_text())]
+    if not majors:
+        print(f"FAIL: {manifest} declares no iOS or macOS platform", file=sys.stderr)
+        sys.exit(1)
+    return min(majors)
+
+
+PLATFORM_FLOOR = platform_floor(MANIFEST)
 PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "local FlowLayout copy",
@@ -99,39 +112,13 @@ PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     ),
 
     (
-        "local adaptive symbol effect kind copy",
-        re.compile(r"\b(?:enum|struct)\s+TCSymbolEffectKind\b"),
-        "Apple.AdaptiveSymbolEffectKind",
-    ),
-    (
-        "local adaptive glass modifier",
-        re.compile(r"\bfunc\s+tcGlass\s*\("),
-        "Apple View.adaptiveGlass",
-    ),
-    (
-        "local adaptive prominent glass button style modifier",
-        re.compile(r"\bfunc\s+tcProminentGlassButtonStyle\s*\("),
-        "Apple View.adaptiveProminentGlassButtonStyle",
-    ),
-    (
-        "local adaptive glass button style modifier",
-        re.compile(r"\bfunc\s+tcGlassButtonStyle\s*\("),
-        "Apple View.adaptiveGlassButtonStyle",
-    ),
-    (
-        "local adaptive symbol effect modifier",
-        re.compile(r"\bfunc\s+tcSymbolEffect\s*\("),
-        "Apple View.adaptiveSymbolEffect",
-    ),
-    (
-        "local adaptive numeric text transition modifier",
-        re.compile(r"\bfunc\s+tcNumericTextTransition\s*\("),
-        "Apple View.adaptiveNumericTextTransition",
-    ),
-    (
-        "local adaptive symbol replace transition modifier",
-        re.compile(r"\bfunc\s+tcSymbolReplace(?:Up)?Transition\s*\("),
-        "Apple View adaptive symbol replace transitions",
+        "availability check at or below the Apple platform floor, a branch that always runs",
+        re.compile(
+            r"[#@]available\s*\([^)]*\b(?:iOS|iPadOS|macOS|macCatalyst|tvOS|watchOS|visionOS)\s+(?:"
+            + "|".join(str(major) for major in range(PLATFORM_FLOOR + 1))
+            + r")(?:\.\d+)*\b",
+        ),
+        "the SwiftUI and platform API itself; the Apple package's floor makes it always available",
     ),
     (
         "local internet date formatter options",
@@ -273,16 +260,14 @@ enum LoadState<Value: Sendable> {
 struct SubmitError: Identifiable {
     let id = UUID()
 }
-enum TCSymbolEffectKind { case bounce }
 extension View {
     func errorAlert(_ error: Binding<SubmitError?>) -> some View { self }
-    func tcGlass() -> some View { self }
-    func tcProminentGlassButtonStyle() -> some View { self }
-    func tcGlassButtonStyle() -> some View { self }
-    func tcSymbolEffect(_ effect: TCSymbolEffectKind) -> some View { self }
-    func tcNumericTextTransition() -> some View { self }
-    func tcSymbolReplaceTransition() -> some View { self }
+    func glassCompatible() -> some View {
+        if #available(iOS 26.0, macOS 26.0, *) { return glassEffect() }
+    }
 }
+@available(macOS 14, *)
+struct Old {}
 """
     good = """
 import Apple
@@ -297,13 +282,12 @@ struct ConsumerView: View {
             .overlay { ShimmerView().frame(height: 1) }
             .onSubmit { _ = Base64URL.decode("bWFw") }
             .errorAlert(.constant(nil))
-            .adaptiveGlass()
-            .adaptiveProminentGlassButtonStyle()
-            .adaptiveGlassButtonStyle()
-            .adaptiveSymbolEffect(.bounce)
-            .adaptiveNumericTextTransition()
-            .adaptiveSymbolReplaceTransition()
+            .glassEffect(.regular.interactive())
+            .buttonStyle(.glassProminent)
+            .symbolEffect(.breathe)
+            .contentTransition(.numericText())
             .task {
+                if #available(iOS 99, macOS 99, *) {}
                 _ = DisplayString.userContent("typed")
                 _ = LoadState<String, String>.loaded("ready").value
                 ExternalURLOpener.open(URL(string: "https://example.test")!)
@@ -321,8 +305,12 @@ struct FlowLayout: Layout {}
 """
     allow = "UIImpactFeedbackGenerator(style: .light).impactOccurred() // substrate-adoption-allow: platform probe\n"
     bad_findings = scan_text(bad)
+    labels = {label for label, _, _ in PATTERNS}
+    fired = {label for label in labels if any(f": {label};" in finding for finding in bad_findings)}
     checks = [
-        len(bad_findings) == len(PATTERNS),
+        fired == labels,
+        sum("availability check" in finding for finding in bad_findings) == 2,
+        len(bad_findings) == len(PATTERNS) + 1,
         len(scan_text(good)) == 0,
         len(scan_text(allow)) == 0,
         all("Apple" in finding for finding in bad_findings),
@@ -332,7 +320,7 @@ struct FlowLayout: Layout {}
         (temporary_path / "Bad.swift").write_text(bad)
         (temporary_path / "Good.swift").write_text(good)
         path_findings = scan_paths([str(temporary_path / "Bad.swift")])
-        checks.append(len(path_findings) == len(PATTERNS))
+        checks.append(len(path_findings) == len(PATTERNS) + 1)
     if not all(checks):
         print("FAIL: substrate-adoption selftest failed", file=sys.stderr)
         for finding in bad_findings:
