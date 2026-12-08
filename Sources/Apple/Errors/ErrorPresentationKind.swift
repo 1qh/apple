@@ -21,30 +21,6 @@ public enum ErrorPresentationKind: Equatable, Sendable {
     case unauthenticated
     case unknown
 
-    public static func classify(httpStatus status: Int) -> Self {
-        if let kind = httpStatusKinds[status] {
-            return kind
-        }
-
-        if (500...599).contains(status) {
-            return .serverUnavailable
-        }
-
-        return .unknown
-    }
-
-    public static func classify(urlError: URLError) -> Self {
-        urlErrorKinds[urlError.code] ?? .networkUnreachable
-    }
-
-    public static func classify(nsError: NSError) -> Self? {
-        guard nsError.domain == NSURLErrorDomain else {
-            return nil
-        }
-
-        return classify(urlError: URLError(URLError.Code(rawValue: nsError.code)))
-    }
-
     private static let httpStatusKinds: [Int: Self] = [
         400: .badRequest,
         401: .unauthenticated,
@@ -72,4 +48,28 @@ public enum ErrorPresentationKind: Equatable, Sendable {
         .timedOut: .networkTimedOut,
         .unsupportedURL: .invalidRequest,
     ]
+
+    public static func classify(httpStatus status: Int) -> Self {
+        if let kind = httpStatusKinds[status] {
+            return kind
+        }
+
+        if (500...599).contains(status) {
+            return .serverUnavailable
+        }
+
+        return .unknown
+    }
+
+    public static func classify(urlError: URLError) -> Self {
+        urlErrorKinds[urlError.code] ?? .networkUnreachable
+    }
+
+    public static func classify(nsError: NSError) -> Self? {
+        guard nsError.domain == NSURLErrorDomain else {
+            return nil
+        }
+
+        return classify(urlError: URLError(URLError.Code(rawValue: nsError.code)))
+    }
 }

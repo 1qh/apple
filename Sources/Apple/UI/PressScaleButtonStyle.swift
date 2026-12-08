@@ -1,21 +1,12 @@
 public import SwiftUI
 
 public struct PressScaleButtonStyle: ButtonStyle {
-    private let scale: CGFloat
-
-    public init(scale: CGFloat = 0.97) {
-        self.scale = scale
-    }
-
-    public func makeBody(configuration: Configuration) -> some View {
-        PressScaleBody(configuration: configuration, scale: scale)
-    }
-
     private struct PressScaleBody: View {
-        let configuration: Configuration
-        let scale: CGFloat
         @Environment(\.accessibilityReduceMotion)
         private var reduceMotion
+
+        let configuration: Configuration
+        let scale: CGFloat
 
         var body: some View {
             configuration.label
@@ -25,6 +16,16 @@ public struct PressScaleButtonStyle: ButtonStyle {
                     value: configuration.isPressed,
                 )
         }
+    }
+
+    private let scale: CGFloat
+
+    public init(scale: CGFloat = 0.97) {
+        self.scale = scale
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        PressScaleBody(configuration: configuration, scale: scale)
     }
 }
 

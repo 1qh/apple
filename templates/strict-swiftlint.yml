@@ -12,13 +12,9 @@ disabled_rules:
   - explicit_self
   - explicit_type_interface
   - extension_access_modifier
-  - file_name
-  - file_types_order
   - missing_docs
   - no_magic_numbers
-  - one_declaration_per_file
   - required_deinit
-  - type_contents_order
 
 opt_in_rules:
   - all

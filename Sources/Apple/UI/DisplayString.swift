@@ -10,10 +10,6 @@ public enum DisplayString: Equatable {
     case userContent(String)
 }
 
-public protocol DisplayStringConvertible {
-    var displayString: DisplayString { get }
-}
-
 extension Text {
     public init(_ value: DisplayString) {
         switch value {

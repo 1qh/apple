@@ -1,14 +1,11 @@
 public import SwiftUI
 
 public struct ShimmerView: View {
-    private let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
     @State private var phase: CGFloat = -1
 
-    public init(cornerRadius: CGFloat = 8) {
-        self.cornerRadius = cornerRadius
-    }
+    private let cornerRadius: CGFloat
 
     public var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -27,6 +24,10 @@ public struct ShimmerView: View {
         )
         .offset(x: phase * 200)
         .opacity(reduceMotion ? 0 : 1)
+    }
+
+    public init(cornerRadius: CGFloat = 8) {
+        self.cornerRadius = cornerRadius
     }
 
     private func animate() async {

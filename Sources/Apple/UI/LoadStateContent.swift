@@ -19,20 +19,6 @@ public struct LoadStateContent<
     private let emptyContent: () -> EmptyContent
     private let failedContent: (Failure) -> FailedContent
 
-    public init(
-        state: LoadState<Value, Failure>,
-        @ViewBuilder loading: @escaping () -> LoadingContent,
-        @ViewBuilder content: @escaping (Value) -> Content,
-        @ViewBuilder empty: @escaping () -> EmptyContent,
-        @ViewBuilder failed: @escaping (Failure) -> FailedContent,
-    ) {
-        self.state = state
-        loadingContent = loading
-        self.content = content
-        emptyContent = empty
-        failedContent = failed
-    }
-
     public var body: some View {
         switch state {
         case .idle:
@@ -50,5 +36,19 @@ public struct LoadStateContent<
         case let .failed(failure):
             failedContent(failure)
         }
+    }
+
+    public init(
+        state: LoadState<Value, Failure>,
+        @ViewBuilder loading: @escaping () -> LoadingContent,
+        @ViewBuilder content: @escaping (Value) -> Content,
+        @ViewBuilder empty: @escaping () -> EmptyContent,
+        @ViewBuilder failed: @escaping (Failure) -> FailedContent,
+    ) {
+        self.state = state
+        loadingContent = loading
+        self.content = content
+        emptyContent = empty
+        failedContent = failed
     }
 }

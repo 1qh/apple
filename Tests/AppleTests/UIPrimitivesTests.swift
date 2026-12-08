@@ -1,5 +1,4 @@
 @testable import Apple
-import CoreGraphics
 import Foundation
 import SwiftUI
 import Testing

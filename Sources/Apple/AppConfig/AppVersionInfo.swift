@@ -8,18 +8,18 @@ public struct AppVersionInfo: Equatable, Sendable {
     public let shortVersion: String
     public let build: String
 
-    public init(appName: String, shortVersion: String, build: String) throws {
-        self.appName = try Self.normalizedRequired(appName, name: "appName")
-        self.shortVersion = try Self.normalizedRequired(shortVersion, name: "shortVersion")
-        self.build = try Self.normalizedRequired(build, name: "build")
-    }
-
     public var displayString: String {
         "\(appName) \(shortVersion) (\(build))"
     }
 
     public var buildNumber: Int? {
         Int(build)
+    }
+
+    public init(appName: String, shortVersion: String, build: String) throws {
+        self.appName = try Self.normalizedRequired(appName, name: "appName")
+        self.shortVersion = try Self.normalizedRequired(shortVersion, name: "shortVersion")
+        self.build = try Self.normalizedRequired(build, name: "build")
     }
 
     public static func read(

@@ -20,12 +20,6 @@ public enum BiometricAuthentication {
         canEvaluate(.deviceOwnerAuthenticationWithBiometrics, in: LAContext())
     }
 
-    /// The SDK offers this check only with an Objective-C error out-pointer, so this is its 1 `unsafe` call site.
-    private static func canEvaluate(_ policy: LAPolicy, in context: LAContext) -> Bool {
-        var error: NSError?
-        return unsafe context.canEvaluatePolicy(policy, error: &error)
-    }
-
     public static func authenticate(
         reason: String,
         allowableReuseDuration: TimeInterval = 10,
@@ -57,5 +51,11 @@ public enum BiometricAuthentication {
         } catch {
             return nil
         }
+    }
+
+    /// The SDK offers this check only with an Objective-C error out-pointer, so this is its 1 `unsafe` call site.
+    private static func canEvaluate(_ policy: LAPolicy, in context: LAContext) -> Bool {
+        var error: NSError?
+        return unsafe context.canEvaluatePolicy(policy, error: &error)
     }
 }

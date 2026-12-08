@@ -29,6 +29,34 @@ public struct InfoDictionaryConfig: Equatable, Sendable {
         self.init(values: found)
     }
 
+    private static func stringValue(_ raw: Any) -> String? {
+        switch raw {
+        case let string as String:
+            normalizedString(string)
+
+        case let bool as Bool:
+            bool ? "true" : "false"
+
+        case let int as Int:
+            String(int)
+
+        case let double as Double:
+            String(double)
+
+        default:
+            nil
+        }
+    }
+
+    private static func normalizedString(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !(trimmed.hasPrefix("$(") && trimmed.hasSuffix(")")) else {
+            return nil
+        }
+
+        return trimmed
+    }
+
     public func optionalString(_ key: String) -> String? {
         values[key]
     }
@@ -87,33 +115,5 @@ public struct InfoDictionaryConfig: Equatable, Sendable {
         }
 
         return url
-    }
-
-    private static func stringValue(_ raw: Any) -> String? {
-        switch raw {
-        case let string as String:
-            normalizedString(string)
-
-        case let bool as Bool:
-            bool ? "true" : "false"
-
-        case let int as Int:
-            String(int)
-
-        case let double as Double:
-            String(double)
-
-        default:
-            nil
-        }
-    }
-
-    private static func normalizedString(_ raw: String) -> String? {
-        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !(trimmed.hasPrefix("$(") && trimmed.hasSuffix(")")) else {
-            return nil
-        }
-
-        return trimmed
     }
 }

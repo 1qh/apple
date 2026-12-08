@@ -10,6 +10,14 @@ public struct TelemetryConfig: Equatable, Sendable {
     public let analyticsAPIKey: String?
     public let deploymentEnvironment: String?
 
+    public var sentryEnabled: Bool {
+        sentryDSN != nil
+    }
+
+    public var analyticsEnabled: Bool {
+        analyticsAPIKey != nil
+    }
+
     public init(
         sentryDSN: String? = nil,
         analyticsAPIKey: String? = nil,
@@ -32,14 +40,6 @@ public struct TelemetryConfig: Equatable, Sendable {
             analyticsAPIKey: info.optionalString(analyticsAPIKeyKey, environment: environment),
             deploymentEnvironment: info.optionalString(deploymentEnvironmentKey, environment: environment),
         )
-    }
-
-    public var sentryEnabled: Bool {
-        sentryDSN != nil
-    }
-
-    public var analyticsEnabled: Bool {
-        analyticsAPIKey != nil
     }
 
     private static func normalizedOptional(_ value: String?) -> String? {
