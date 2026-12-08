@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SwiftLint analyzer rules (capture_variable, typesafe_array_init, unused_declaration, unused_import) over Sources.
+# Analyzer rules need a full compiler log: a clean verbose build in a private scratch path, never the shared .build.
+# Tests stay out: SourceKit crashes expanding a swift-testing @Test macro there (open finding, apple-doc quality-gates).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+WORK="$(mktemp -d -t apple-analyze.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+
+if ! swift build -v --package-path "$ROOT" --scratch-path "$WORK/build" >"$WORK/build.log" 2>&1; then
+  cat "$WORK/build.log" >&2
+  exit 1
+fi
+if ! grep -q "/swiftc " "$WORK/build.log"; then
+  echo "FAIL: compiler log holds no compiler invocation; analyzer would judge nothing" >&2
+  exit 1
+fi
+if ! swiftlint analyze --strict --quiet --config "$ROOT/templates/strict-swiftlint.yml" \
+  --compiler-log-path "$WORK/build.log" "$ROOT/Sources" >"$WORK/analyze.out" 2>&1; then
+  grep -v "no such module 'UIKit'\|^ *\^\|^public import UIKit" "$WORK/analyze.out" >&2
+  exit 1
+fi
+echo ok

@@ -41,6 +41,9 @@ indent_size = 2
 [tools/lint/run-swift-gates]
 indent_size = 2
 
+[tools/lint/swiftlint-analyze]
+indent_size = 2
+
 [tools/lint/no-direct-bundle-config]
 indent_size = 2
 

@@ -1,5 +1,3 @@
-import Foundation
-
 public struct AppSubstrateConfig: Equatable, Sendable {
     public let identity: AppIdentity
     public let backendOrigin: BackendOrigin

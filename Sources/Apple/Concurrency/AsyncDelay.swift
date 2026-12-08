@@ -1,5 +1,3 @@
-import Foundation
-
 public enum AsyncDelay {
     public static let typeaheadDebounce = Duration.milliseconds(300)
 

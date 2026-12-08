@@ -246,6 +246,12 @@ def gates() -> list[Gate]:
             reason='no Swift roots',
         ),
         Gate(
+            'SwiftLint analyzer rules',
+            [str(Path('tools/lint/swiftlint-analyze'))],
+            applies=(ROOT / 'Sources').exists(),
+            reason='no Sources root',
+        ),
+        Gate(
             'Python tooling syntax',
             ['python3', '-m', 'py_compile', *python_files],
             applies=has_any(python_files),
