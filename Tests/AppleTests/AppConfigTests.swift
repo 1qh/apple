@@ -1,5 +1,5 @@
-import Foundation
 @testable import Apple
+import Foundation
 import Testing
 
 @Test
@@ -78,15 +78,21 @@ internal func `info dictionary config lets launch environment override optional 
 @Test
 internal func `info dictionary config parses explicit booleans`() throws {
     let config = InfoDictionaryConfig(dictionary: ["FEATURE_ON": "yes", "FEATURE_OFF": 0])
-    #expect(try config.bool("FEATURE_ON") == true)
-    #expect(try config.bool("FEATURE_OFF", default: true) == false)
+    #expect(try config.toggle("FEATURE_ON") == true)
+    #expect(try config.toggle("FEATURE_OFF") == false)
+}
+
+@Test
+internal func `info dictionary config reads an absent toggle as off`() throws {
+    let config = InfoDictionaryConfig(values: [:])
+    #expect(try config.toggle("FEATURE") == false)
 }
 
 @Test
 internal func `info dictionary config rejects malformed booleans`() throws {
     let config = InfoDictionaryConfig(values: ["FEATURE": "sometimes"])
     #expect(throws: SubstrateConfigError.invalidValue(name: "FEATURE", reason: "expected boolean")) {
-        _ = try config.bool("FEATURE")
+        _ = try config.toggle("FEATURE")
     }
 }
 

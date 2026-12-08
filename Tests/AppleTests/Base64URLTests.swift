@@ -1,5 +1,5 @@
-import Foundation
 @testable import Apple
+import Foundation
 import Testing
 
 @Test

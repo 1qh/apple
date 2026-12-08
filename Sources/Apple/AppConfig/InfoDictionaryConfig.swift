@@ -19,14 +19,14 @@ public struct InfoDictionaryConfig: Equatable, Sendable {
     }
 
     public init(keys: [String], bundle: Bundle = .main) {
-        let values = keys.reduce(into: [String: String]()) { result, key in
+        let found = keys.reduce(into: [String: String]()) { result, key in
             guard let value = bundle.object(forInfoDictionaryKey: key).flatMap(Self.stringValue) else {
                 return
             }
 
             result[key] = value
         }
-        self.init(values: values)
+        self.init(values: found)
     }
 
     public func optionalString(_ key: String) -> String? {
@@ -48,9 +48,10 @@ public struct InfoDictionaryConfig: Equatable, Sendable {
         return value
     }
 
-    public func bool(_ key: String, default defaultValue: Bool = false) throws -> Bool {
+    /// A toggle: an absent key is off, never a value the caller picks; a present key must spell a boolean.
+    public func toggle(_ key: String) throws -> Bool {
         guard let value = optionalString(key) else {
-            return defaultValue
+            return false
         }
 
         let normalizedValue = value.lowercased()
@@ -79,13 +80,9 @@ public struct InfoDictionaryConfig: Equatable, Sendable {
         allowedSchemes: Set<String> = ["http", "https"],
     ) throws -> URL {
         let raw = try requiredString(key)
-        guard let url = URL(string: raw) else {
-            throw SubstrateConfigError.invalidURL("\(key) requires URL with allowed scheme")
-        }
-        guard let scheme = url.scheme?.lowercased(), allowedSchemes.contains(scheme) else {
-            throw SubstrateConfigError.invalidURL("\(key) requires URL with allowed scheme")
-        }
-        guard url.host(percentEncoded: false)?.isEmpty == false else {
+        guard
+            let url = URL(string: raw), let scheme = url.scheme?.lowercased(), allowedSchemes.contains(scheme),
+            url.host(percentEncoded: false)?.isEmpty == false else {
             throw SubstrateConfigError.invalidURL("\(key) requires URL with allowed scheme")
         }
 
@@ -113,10 +110,7 @@ public struct InfoDictionaryConfig: Equatable, Sendable {
 
     private static func normalizedString(_ raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            return nil
-        }
-        guard !(trimmed.hasPrefix("$(") && trimmed.hasSuffix(")")) else {
+        guard !trimmed.isEmpty, !(trimmed.hasPrefix("$(") && trimmed.hasSuffix(")")) else {
             return nil
         }
 

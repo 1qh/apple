@@ -50,7 +50,7 @@ internal func `apple command catalog stays self consistent`() throws {
     let helpOutput = try runAPPLE(["--help"]).standardOutput
 
     for command in commands {
-        #expect(helpOutput.contains(command.usage.replacingOccurrences(of: "apple ", with: "")))
+        #expect(helpOutput.contains(command.usage.replacing("apple ", with: "")))
         #expect(!command.name.isEmpty)
         #expect(!command.usage.isEmpty)
         #expect(!command.purpose.isEmpty)
@@ -131,16 +131,9 @@ internal func `apple path contract stays self consistent`() throws {
         let pathOutput = try runAPPLE(["path", "--json", target]).standardOutput
         let pathData = Data(pathOutput.utf8)
         let parsedPath = try JSONSerialization.jsonObject(with: pathData)
-        guard let pathObject = parsedPath as? [String: String] else {
-            throw ToolingSmokeError.invalidPathResponse(target)
-        }
-        guard Set(pathObject.keys) == Set(["kind", "path"]) else {
-            throw ToolingSmokeError.invalidPathResponse(target)
-        }
-        guard pathObject["kind"] == target else {
-            throw ToolingSmokeError.invalidPathResponse(target)
-        }
-        guard let path = pathObject["path"] else {
+        guard
+            let pathObject = parsedPath as? [String: String], Set(pathObject.keys) == Set(["kind", "path"]),
+            pathObject["kind"] == target, let path = pathObject["path"] else {
             throw ToolingSmokeError.invalidPathResponse(target)
         }
 
@@ -292,10 +285,9 @@ private func runAPPLE(
 
     let outputData = standardOutput.fileHandleForReading.readDataToEndOfFile()
     let errorData = standardError.fileHandleForReading.readDataToEndOfFile()
-    guard let outputText = String(data: outputData, encoding: .utf8) else {
-        throw ToolingSmokeError.invalidUTF8(arguments: arguments)
-    }
-    guard let errorText = String(data: errorData, encoding: .utf8) else {
+    guard
+        let outputText = String(data: outputData, encoding: .utf8),
+        let errorText = String(data: errorData, encoding: .utf8) else {
         throw ToolingSmokeError.invalidUTF8(arguments: arguments)
     }
 
