@@ -122,4 +122,11 @@ enum_case_associated_values_count:
   warning: 4
   error: 6
 
+custom_rules:
+  closed_range_over_count:
+    name: Closed range over a count
+    regex: '\.\.\.\s*[A-Za-z_][A-Za-z0-9_.]*\.count\b'
+    message: "1 ... x.count traps when x is empty; use x.indices or ..< "
+    severity: error
+
 reporter: xcode
