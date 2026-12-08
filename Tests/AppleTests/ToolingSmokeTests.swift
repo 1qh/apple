@@ -4,10 +4,10 @@ import Testing
 @Test
 internal func `ios helper scripts have valid shell syntax`() throws {
     let scripts = [
-        "tools/iosx",
-        "tools/ios-device",
-        "tools/ios-sim",
-        "tools/ios-xcode",
+        "tools/apple",
+        "tools/apple-device",
+        "tools/apple-sim",
+        "tools/apple-xcode",
         "tools/lint/run-dead-code",
     ]
 
@@ -45,12 +45,12 @@ internal func `substrate templates stay product neutral`() throws {
 }
 
 @Test
-internal func `iosx command catalog stays self consistent`() throws {
-    let commands = try iosxCommandCatalog()
-    let helpOutput = try runIOSX(["--help"]).standardOutput
+internal func `apple command catalog stays self consistent`() throws {
+    let commands = try appleCommandCatalog()
+    let helpOutput = try runAPPLE(["--help"]).standardOutput
 
     for command in commands {
-        #expect(helpOutput.contains(command.usage.replacingOccurrences(of: "iosx ", with: "")))
+        #expect(helpOutput.contains(command.usage.replacingOccurrences(of: "apple ", with: "")))
         #expect(!command.name.isEmpty)
         #expect(!command.usage.isEmpty)
         #expect(!command.purpose.isEmpty)
@@ -61,11 +61,11 @@ internal func `iosx command catalog stays self consistent`() throws {
 }
 
 @Test
-internal func `iosx command catalog dispatches every advertised command`() throws {
-    let expectedSmokeArguments = iosxCommandSmokeArguments()
+internal func `apple command catalog dispatches every advertised command`() throws {
+    let expectedSmokeArguments = appleCommandSmokeArguments()
     let expectedNames = expectedSmokeArguments.map(\.0)
     let smokeArgumentsByName = Dictionary(uniqueKeysWithValues: expectedSmokeArguments)
-    let commands = try iosxCommandCatalog()
+    let commands = try appleCommandCatalog()
 
     #expect(commands.map(\.name) == expectedNames)
 
@@ -74,12 +74,12 @@ internal func `iosx command catalog dispatches every advertised command`() throw
             throw ToolingSmokeError.uncoveredCommand(command.name)
         }
 
-        let output = try runIOSX(arguments)
+        let output = try runAPPLE(arguments)
         #expect(!output.standardOutput.isEmpty)
     }
 }
 
-private func iosxCommandSmokeArguments() -> [(String, [String])] {
+private func appleCommandSmokeArguments() -> [(String, [String])] {
     [
         ("doctor", ["doctor", "--fast", "--json"]),
         ("version", ["version", "--json"]),
@@ -106,7 +106,7 @@ private func iosxCommandSmokeArguments() -> [(String, [String])] {
         ("lint false-green", ["lint", "false-green", "--selftest"]),
         ("lint no-direct-bundle-config", ["lint", "no-direct-bundle-config", "--selftest"]),
         ("lint no-raw-localized-description", ["lint", "no-raw-localized-description", "--selftest"]),
-        ("lint no-direct-ios-helper", ["lint", "no-direct-ios-helper", "--selftest"]),
+        ("lint no-direct-apple-helper", ["lint", "no-direct-apple-helper", "--selftest"]),
         ("lint substrate-adoption", ["lint", "substrate-adoption", "--selftest"]),
         ("lint run-all", ["lint", "run-all", "--selftest"]),
         ("lint dead-code", ["lint", "dead-code", "--help"]),
@@ -114,21 +114,21 @@ private func iosxCommandSmokeArguments() -> [(String, [String])] {
 }
 
 @Test
-internal func `iosx path contract stays self consistent`() throws {
-    let commands = try iosxCommandCatalog()
+internal func `apple path contract stays self consistent`() throws {
+    let commands = try appleCommandCatalog()
     let pathCommand = commands.first { $0.name == "path" }
     guard let pathUsage = pathCommand?.usage else {
         throw ToolingSmokeError.invalidCommandCatalog
     }
 
-    let prefix = "iosx path [--json] "
+    let prefix = "apple path [--json] "
     #expect(pathUsage.hasPrefix(prefix))
     let targets = pathUsage.dropFirst(prefix.count).split(separator: "|").map(String.init)
     #expect(!targets.isEmpty)
     #expect(Set(targets).count == targets.count)
 
     for target in targets {
-        let pathOutput = try runIOSX(["path", "--json", target]).standardOutput
+        let pathOutput = try runAPPLE(["path", "--json", target]).standardOutput
         let pathData = Data(pathOutput.utf8)
         let parsedPath = try JSONSerialization.jsonObject(with: pathData)
         guard let pathObject = parsedPath as? [String: String] else {
@@ -149,8 +149,8 @@ internal func `iosx path contract stays self consistent`() throws {
 }
 
 @Test
-internal func `iosx path json failure contract stays stable`() throws {
-    let output = try runIOSX(["path", "--json", "not-a-path-target"], expectedStatus: 2)
+internal func `apple path json failure contract stays stable`() throws {
+    let output = try runAPPLE(["path", "--json", "not-a-path-target"], expectedStatus: 2)
     let errorObject = try jsonObject(output.standardOutput, error: .invalidPathResponse("not-a-path-target"))
 
     #expect(errorObject["ok"] as? Bool == false)
@@ -160,9 +160,9 @@ internal func `iosx path json failure contract stays stable`() throws {
 }
 
 @Test
-internal func `iosx doctor tiers expose stable JSON contract`() throws {
-    let fastDoctor = try iosxDoctorJSON(["doctor", "--fast", "--json"])
-    let allDoctor = try iosxDoctorJSON(["doctor", "--all", "--json"])
+internal func `apple doctor tiers expose stable JSON contract`() throws {
+    let fastDoctor = try appleDoctorJSON(["doctor", "--fast", "--json"])
+    let allDoctor = try appleDoctorJSON(["doctor", "--all", "--json"])
 
     #expect(fastDoctor["ok"] as? Bool == true)
     #expect(fastDoctor["scope"] as? String == "fast")
@@ -178,8 +178,8 @@ internal func `iosx doctor tiers expose stable JSON contract`() throws {
 }
 
 @Test
-internal func `iosx doctor json failure contract stays stable`() throws {
-    let output = try runIOSX(
+internal func `apple doctor json failure contract stays stable`() throws {
+    let output = try runAPPLE(
         ["doctor", "--fast", "--json"],
         environment: ["PATH": "/bin:/usr/bin:/usr/sbin:/sbin"],
         expectedStatus: 1,
@@ -191,22 +191,22 @@ internal func `iosx doctor json failure contract stays stable`() throws {
     #expect(doctor["root"] as? String == packageRoot().path)
     #expect((doctor["version"] as? String)?.isEmpty == false)
     #expect((doctor["missing"] as? [String])?.isEmpty == false)
-    #expect(output.standardError.contains("iosx: missing executable:"))
+    #expect(output.standardError.contains("apple: missing executable:"))
 }
 
-private struct IOSXCommandCatalog: Decodable {
-    let commands: [IOSXCommandSpec]
+private struct APPLECommandCatalog: Decodable {
+    let commands: [APPLECommandSpec]
 }
 
-private struct IOSXCommandSpec: Decodable {
+private struct APPLECommandSpec: Decodable {
     let name: String
     let usage: String
     let purpose: String
 }
 
-private func iosxCommandCatalog() throws -> [IOSXCommandSpec] {
-    let commandsOutput = try runIOSX(["commands", "--json"]).standardOutput
-    let decoded = try JSONDecoder().decode(IOSXCommandCatalog.self, from: Data(commandsOutput.utf8))
+private func appleCommandCatalog() throws -> [APPLECommandSpec] {
+    let commandsOutput = try runAPPLE(["commands", "--json"]).standardOutput
+    let decoded = try JSONDecoder().decode(APPLECommandCatalog.self, from: Data(commandsOutput.utf8))
     guard !decoded.commands.isEmpty else {
         throw ToolingSmokeError.invalidCommandCatalog
     }
@@ -214,8 +214,8 @@ private func iosxCommandCatalog() throws -> [IOSXCommandSpec] {
     return decoded.commands
 }
 
-private func iosxDoctorJSON(_ arguments: [String]) throws -> [String: Any] {
-    let output = try runIOSX(arguments).standardOutput
+private func appleDoctorJSON(_ arguments: [String]) throws -> [String: Any] {
+    let output = try runAPPLE(arguments).standardOutput
     return try doctorJSON(output, arguments: arguments)
 }
 
@@ -254,27 +254,27 @@ private enum ToolingSmokeError: Error, CustomStringConvertible {
     var description: String {
         switch self {
         case .invalidCommandCatalog:
-            "iosx commands --json did not contain a valid command catalog"
+            "apple commands --json did not contain a valid command catalog"
 
         case let .invalidDoctorResponse(arguments):
-            "iosx \(arguments.joined(separator: " ")) returned an invalid doctor response"
+            "apple \(arguments.joined(separator: " ")) returned an invalid doctor response"
 
         case let .invalidPathResponse(target):
-            "iosx path --json returned an invalid response for \(target)"
+            "apple path --json returned an invalid response for \(target)"
 
         case let .invalidUTF8(arguments):
-            "iosx \(arguments.joined(separator: " ")) returned non-UTF-8 output"
+            "apple \(arguments.joined(separator: " ")) returned non-UTF-8 output"
 
         case let .processFailed(arguments, status, stderr):
-            "iosx \(arguments.joined(separator: " ")) failed with \(status): \(stderr)"
+            "apple \(arguments.joined(separator: " ")) failed with \(status): \(stderr)"
 
         case let .uncoveredCommand(command):
-            "iosx command catalog entry has no smoke dispatch coverage: \(command)"
+            "apple command catalog entry has no smoke dispatch coverage: \(command)"
         }
     }
 }
 
-private func runIOSX(
+private func runAPPLE(
     _ arguments: [String],
     environment: [String: String] = [:],
     expectedStatus: Int32 = 0,
@@ -282,7 +282,7 @@ private func runIOSX(
     let process = Process()
     let standardOutput = Pipe()
     let standardError = Pipe()
-    process.executableURL = packageRoot().appending(path: "tools/iosx")
+    process.executableURL = packageRoot().appending(path: "tools/apple")
     process.arguments = arguments
     process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
     process.standardOutput = standardOutput

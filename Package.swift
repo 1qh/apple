@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.4
 import PackageDescription
 
 let strictSwiftSettings: [SwiftSetting] = [
@@ -10,25 +10,25 @@ let strictSwiftSettings: [SwiftSetting] = [
 ]
 
 let package = Package(
-    name: "IOSSubstrate",
+    name: "Apple",
     platforms: [
-        .iOS(.v18),
-        .macOS("26.0"),
+        .iOS("27.0"),
+        .macOS("27.0"),
     ],
     products: [
         .library(
-            name: "IOSSubstrate",
-            targets: ["IOSSubstrate"],
+            name: "Apple",
+            targets: ["Apple"],
         ),
     ],
     targets: [
         .target(
-            name: "IOSSubstrate",
+            name: "Apple",
             swiftSettings: strictSwiftSettings,
         ),
         .testTarget(
-            name: "IOSSubstrateTests",
-            dependencies: ["IOSSubstrate"],
+            name: "AppleTests",
+            dependencies: ["Apple"],
             swiftSettings: strictSwiftSettings,
         ),
     ],

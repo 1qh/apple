@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-ios-device: product-neutral iOS development helpers
+apple-device: product-neutral iOS development helpers
 
 Commands:
   simulator-udid --name <simulator-name>
@@ -22,7 +22,7 @@ EOF
 }
 
 fail() {
-  printf 'ios-device: %s\n' "$1" >&2
+  printf 'apple-device: %s\n' "$1" >&2
   exit 1
 }
 
@@ -213,7 +213,7 @@ team_id() {
   profile="$(find "${HOME}/Library/Developer/Xcode/UserData/Provisioning Profiles" -type f -name "*.mobileprovision" -exec stat -f "%m %N" {} + 2>/dev/null | sort -rn | sed "s/^[0-9]* //" | head -1 || true)"
   if [ -n "$profile" ]; then
     local plist
-    plist="$(mktemp -t ios-substrate-profile.XXXXXX.plist)"
+    plist="$(mktemp -t apple-profile.XXXXXX.plist)"
     if security cms -D -i "$profile" >"$plist" 2>/dev/null; then
       local profile_team
       profile_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$plist" 2>/dev/null || true)"

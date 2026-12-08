@@ -14,54 +14,54 @@ SKIP_DIRS = {".git", ".build", ".swiftpm", "build", "DerivedData", "node_modules
 SCAN_NAMES = {"Makefile"}
 SCAN_EXTENSIONS = {".mk", ".sh"}
 PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
-    ("direct simulator boot", re.compile(r"\bxcrun\s+simctl\s+boot\b"), "iosx sim boot-wait"),
-    ("direct simulator install", re.compile(r"\bxcrun\s+simctl\s+install\b"), "iosx sim install-launch"),
-    ("direct simulator launch", re.compile(r"\bxcrun\s+simctl\s+launch\b"), "iosx sim install-launch"),
-    ("direct simulator terminate", re.compile(r"\bxcrun\s+simctl\s+terminate\b"), "iosx sim terminate"),
-    ("direct simulator uninstall", re.compile(r"\bxcrun\s+simctl\s+uninstall\b"), "iosx sim uninstall"),
+    ("direct simulator boot", re.compile(r"\bxcrun\s+simctl\s+boot\b"), "apple sim boot-wait"),
+    ("direct simulator install", re.compile(r"\bxcrun\s+simctl\s+install\b"), "apple sim install-launch"),
+    ("direct simulator launch", re.compile(r"\bxcrun\s+simctl\s+launch\b"), "apple sim install-launch"),
+    ("direct simulator terminate", re.compile(r"\bxcrun\s+simctl\s+terminate\b"), "apple sim terminate"),
+    ("direct simulator uninstall", re.compile(r"\bxcrun\s+simctl\s+uninstall\b"), "apple sim uninstall"),
     (
         "direct simulator reset",
         re.compile(r"\bxcrun\s+simctl\s+(?:shutdown\s+all|erase\s+all)\b"),
-        "iosx sim nuke-all",
+        "apple sim nuke-all",
     ),
-    ("direct simulator keychain reset", re.compile(r"\bxcrun\s+simctl\s+keychain\b"), "iosx sim keychain-reset"),
-    ("direct simulator push", re.compile(r"\bxcrun\s+simctl\s+push\b"), "iosx sim push"),
-    ("direct simulator list", re.compile(r"\bxcrun\s+simctl\s+list\s+devices\b"), "iosx sim list-devices"),
-    ("direct simulator logs", re.compile(r"\bxcrun\s+simctl\s+spawn\b"), "iosx sim log-show/log-stream"),
-    ("direct simulator privacy", re.compile(r"\bxcrun\s+simctl\s+privacy\b"), "iosx sim privacy"),
-    ("direct simulator location", re.compile(r"\bxcrun\s+simctl\s+location\b"), "iosx sim location"),
-    ("direct simulator UI", re.compile(r"\bxcrun\s+simctl\s+ui\b"), "iosx sim ui"),
+    ("direct simulator keychain reset", re.compile(r"\bxcrun\s+simctl\s+keychain\b"), "apple sim keychain-reset"),
+    ("direct simulator push", re.compile(r"\bxcrun\s+simctl\s+push\b"), "apple sim push"),
+    ("direct simulator list", re.compile(r"\bxcrun\s+simctl\s+list\s+devices\b"), "apple sim list-devices"),
+    ("direct simulator logs", re.compile(r"\bxcrun\s+simctl\s+spawn\b"), "apple sim log-show/log-stream"),
+    ("direct simulator privacy", re.compile(r"\bxcrun\s+simctl\s+privacy\b"), "apple sim privacy"),
+    ("direct simulator location", re.compile(r"\bxcrun\s+simctl\s+location\b"), "apple sim location"),
+    ("direct simulator UI", re.compile(r"\bxcrun\s+simctl\s+ui\b"), "apple sim ui"),
     (
         "direct simulator app container",
         re.compile(r"\bxcrun\s+simctl\s+get_app_container\b"),
-        "iosx sim app-container",
+        "apple sim app-container",
     ),
-    ("direct ad-hoc app signing", re.compile(r"\bcodesign\s+--force\s+--sign\s+-\b"), "iosx sim install"),
+    ("direct ad-hoc app signing", re.compile(r"\bcodesign\s+--force\s+--sign\s+-\b"), "apple sim install"),
     (
         "direct device install",
         re.compile(r"\bxcrun\s+devicectl\s+device\s+install\s+app\b"),
-        "iosx device install-launch",
+        "apple device install-launch",
     ),
     (
         "direct device launch",
         re.compile(r"\bxcrun\s+devicectl\s+device\s+process\s+launch\b"),
-        "iosx device install-launch",
+        "apple device install-launch",
     ),
     (
         "direct device discovery",
         re.compile(r"\bxcrun\s+devicectl\s+list\s+devices\b"),
-        "iosx device physical-device-udid/list-devices",
+        "apple device physical-device-udid/list-devices",
     ),
     (
         "direct device app inspection",
         re.compile(r"\bxcrun\s+devicectl\s+device\s+info\s+apps\b"),
-        "iosx device app-info",
+        "apple device app-info",
     ),
-    ("direct LAN discovery", re.compile(r"\bipconfig\s+getifaddr\b"), "iosx device lan-url"),
+    ("direct LAN discovery", re.compile(r"\bipconfig\s+getifaddr\b"), "apple device lan-url"),
     (
         "inline export options plist",
         re.compile(r"<key>method</key><string>app-store-connect</string>"),
-        "iosx xcode export-options",
+        "apple xcode export-options",
     ),
 ]
 
@@ -98,7 +98,7 @@ def scan_text(text: str) -> list[str]:
     for line_number, line in enumerate(text.splitlines(), start=1):
         if ALLOW.search(line):
             continue
-        if "ios-sim" in line or "ios-device" in line or "ios-xcode" in line:
+        if "apple-sim" in line or "apple-device" in line or "apple-xcode" in line:
             continue
         stripped = line.lstrip()
         if stripped.startswith("#") or stripped.startswith("##"):
@@ -131,11 +131,11 @@ def selftest() -> None:
         len(bad_findings) == 3,
         len(scan_text(good)) == 0,
         len(export_findings) == 1,
-        all("iosx " in finding for finding in all_findings),
+        all("apple " in finding for finding in all_findings),
         all("tools/ios-" not in finding for finding in all_findings),
     ]
     if not all(checks):
-        print("FAIL: no-direct-ios-helper selftest failed", file=sys.stderr)
+        print("FAIL: no-direct-apple-helper selftest failed", file=sys.stderr)
         sys.exit(1)
     print("ok")
 

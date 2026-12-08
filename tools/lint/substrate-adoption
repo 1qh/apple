@@ -17,57 +17,57 @@ PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "local FlowLayout copy",
         re.compile(r"\bstruct\s+FlowLayout\s*:\s*Layout\b"),
-        "IOSSubstrate.FlowLayout",
+        "Apple.FlowLayout",
     ),
     (
         "local PressScaleButtonStyle copy",
         re.compile(r"\bstruct\s+PressScaleButtonStyle\s*:\s*ButtonStyle\b"),
-        "IOSSubstrate PressScaleButtonStyle or .pressScale()",
+        "Apple PressScaleButtonStyle or .pressScale()",
     ),
     (
         "local ShimmerView copy",
         re.compile(r"\bstruct\s+ShimmerView\s*:\s*View\b"),
-        "IOSSubstrate.ShimmerView",
+        "Apple.ShimmerView",
     ),
     (
         "raw impact haptic generator",
         re.compile(r"\bUIImpactFeedbackGenerator\s*\("),
-        "IOSSubstrate.HapticFeedback",
+        "Apple.HapticFeedback",
     ),
     (
         "raw notification haptic generator",
         re.compile(r"\bUINotificationFeedbackGenerator\s*\("),
-        "IOSSubstrate.HapticFeedback",
+        "Apple.HapticFeedback",
     ),
     (
         "raw selection haptic generator",
         re.compile(r"\bUISelectionFeedbackGenerator\s*\("),
-        "IOSSubstrate.HapticFeedback",
+        "Apple.HapticFeedback",
     ),
     (
         "direct LocalAuthentication context construction",
         re.compile(r"\bLAContext\s*\("),
-        "IOSSubstrate.BiometricAuthentication",
+        "Apple.BiometricAuthentication",
     ),
     (
         "direct biometric capability policy",
         re.compile(r"\.canEvaluatePolicy\s*\("),
-        "IOSSubstrate.BiometricAuthentication",
+        "Apple.BiometricAuthentication",
     ),
     (
         "direct biometric evaluation policy",
         re.compile(r"\.evaluatePolicy\s*\("),
-        "IOSSubstrate.BiometricAuthentication",
+        "Apple.BiometricAuthentication",
     ),
     (
         "local base64url codec wrapper",
         re.compile(r"\b(?:enum|struct|class)\s+Base64URL\b"),
-        "IOSSubstrate.Base64URL",
+        "Apple.Base64URL",
     ),
     (
         "local internet date codec wrapper",
         re.compile(r"\b(?:enum|struct|class)\s+(?:ISO8601|ISO8601DateCodec)\b"),
-        "IOSSubstrate.ISO8601DateCodec",
+        "Apple.ISO8601DateCodec",
     ),
 
 
@@ -75,78 +75,78 @@ PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "local DisplayString copy",
         re.compile(r"\benum\s+DisplayString\s*:"),
-        "IOSSubstrate.DisplayString",
+        "Apple.DisplayString",
     ),
     (
         "local DisplayStringConvertible copy",
         re.compile(r"\bprotocol\s+DisplayStringConvertible\b"),
-        "IOSSubstrate.DisplayStringConvertible",
+        "Apple.DisplayStringConvertible",
     ),
     (
         "local LoadState state-machine copy",
         re.compile(r"\benum\s+LoadState\s*<"),
-        "IOSSubstrate.LoadState",
+        "Apple.LoadState",
     ),
     (
         "local SubmitError copy",
         re.compile(r"\b(?:struct|enum|class)\s+SubmitError\b"),
-        "IOSSubstrate.SubmitError",
+        "Apple.SubmitError",
     ),
     (
         "local submit error alert binding",
         re.compile(r"\bfunc\s+errorAlert\s*\(\s*_\s+\w+\s*:\s*Binding\s*<\s*SubmitError\?\s*>"),
-        "IOSSubstrate View.errorAlert",
+        "Apple View.errorAlert",
     ),
 
     (
         "local adaptive symbol effect kind copy",
         re.compile(r"\b(?:enum|struct)\s+TCSymbolEffectKind\b"),
-        "IOSSubstrate.AdaptiveSymbolEffectKind",
+        "Apple.AdaptiveSymbolEffectKind",
     ),
     (
         "local adaptive glass modifier",
         re.compile(r"\bfunc\s+tcGlass\s*\("),
-        "IOSSubstrate View.adaptiveGlass",
+        "Apple View.adaptiveGlass",
     ),
     (
         "local adaptive prominent glass button style modifier",
         re.compile(r"\bfunc\s+tcProminentGlassButtonStyle\s*\("),
-        "IOSSubstrate View.adaptiveProminentGlassButtonStyle",
+        "Apple View.adaptiveProminentGlassButtonStyle",
     ),
     (
         "local adaptive glass button style modifier",
         re.compile(r"\bfunc\s+tcGlassButtonStyle\s*\("),
-        "IOSSubstrate View.adaptiveGlassButtonStyle",
+        "Apple View.adaptiveGlassButtonStyle",
     ),
     (
         "local adaptive symbol effect modifier",
         re.compile(r"\bfunc\s+tcSymbolEffect\s*\("),
-        "IOSSubstrate View.adaptiveSymbolEffect",
+        "Apple View.adaptiveSymbolEffect",
     ),
     (
         "local adaptive numeric text transition modifier",
         re.compile(r"\bfunc\s+tcNumericTextTransition\s*\("),
-        "IOSSubstrate View.adaptiveNumericTextTransition",
+        "Apple View.adaptiveNumericTextTransition",
     ),
     (
         "local adaptive symbol replace transition modifier",
         re.compile(r"\bfunc\s+tcSymbolReplace(?:Up)?Transition\s*\("),
-        "IOSSubstrate View adaptive symbol replace transitions",
+        "Apple View adaptive symbol replace transitions",
     ),
     (
         "local internet date formatter options",
         re.compile(r"\.withInternetDateTime\b"),
-        "IOSSubstrate.ISO8601DateCodec",
+        "Apple.ISO8601DateCodec",
     ),
     (
         "direct file data read",
         re.compile(r"\bData\s*\(\s*contentsOf\s*:"),
-        "IOSSubstrate.CodableFileStore for Codable payload files",
+        "Apple.CodableFileStore for Codable payload files",
     ),
     (
         "direct UIApplication URL open",
         re.compile(r"\bUIApplication\.shared\.open\s*\("),
-        "IOSSubstrate.ExternalURLOpener",
+        "Apple.ExternalURLOpener",
     ),
 ]
 
@@ -285,7 +285,7 @@ extension View {
 }
 """
     good = """
-import IOSSubstrate
+import Apple
 import SwiftUI
 
 struct ConsumerView: View {
@@ -325,7 +325,7 @@ struct FlowLayout: Layout {}
         len(bad_findings) == len(PATTERNS),
         len(scan_text(good)) == 0,
         len(scan_text(allow)) == 0,
-        all("IOSSubstrate" in finding for finding in bad_findings),
+        all("Apple" in finding for finding in bad_findings),
     ]
     with tempfile.TemporaryDirectory() as temporary_directory:
         temporary_path = pathlib.Path(temporary_directory)

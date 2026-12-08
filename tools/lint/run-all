@@ -34,7 +34,7 @@ def has_any(paths: list[str]) -> bool:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description='Run product-neutral iOS substrate quality gates.')
+    parser = argparse.ArgumentParser(description='Run product-neutral Apple substrate quality gates.')
     parser.add_argument('--selftest', action='store_true')
     parser.add_argument('--list-gates', action='store_true')
     parser.add_argument('--only')
@@ -166,7 +166,7 @@ def selftest() -> None:
         failed.append(('real', 1, 'real gate', True))
     gate_commands = {gate.label: gate.command for gate in gates()}
     typos_command = gate_commands.get('typos repository scan', [])
-    if typos_command[:3] != [str(Path('tools/iosx')), 'lint', 'typos']:
+    if typos_command[:3] != [str(Path('tools/apple')), 'lint', 'typos']:
         failed.append(('typos-config', 0, 'typos repository scan', True))
     if failed:
         print('FAIL: run-all selftest failed', file=sys.stderr)
@@ -201,7 +201,7 @@ def gates() -> list[Gate]:
 
     result: list[Gate] = [
         Gate('run-all selector selftest', [str(Path('tools/lint/run-all')), '--selftest']),
-        Gate('iosx doctor fast contract', [str(Path('tools/iosx')), 'doctor', '--fast']),
+        Gate('apple doctor fast contract', [str(Path('tools/apple')), 'doctor', '--fast']),
         Gate('no direct Bundle config selftest', [str(Path('tools/lint/no-direct-bundle-config')), '--selftest']),
         Gate('Swift gate bundle selftest', [str(Path('tools/lint/run-swift-gates')), '--selftest']),
         Gate(
@@ -209,7 +209,7 @@ def gates() -> list[Gate]:
             [str(Path('tools/lint/no-raw-localized-description')), '--selftest'],
         ),
         Gate('no false-green verify selftest', [str(Path('tools/lint/no-false-green-verify')), '--selftest']),
-        Gate('no direct iOS helper selftest', [str(Path('tools/lint/no-direct-ios-helper')), '--selftest']),
+        Gate('no direct iOS helper selftest', [str(Path('tools/lint/no-direct-apple-helper')), '--selftest']),
         Gate('substrate adoption selftest', [str(Path('tools/lint/substrate-adoption')), '--selftest']),
         Gate(
             'no false-green verify scripts',
@@ -219,20 +219,20 @@ def gates() -> list[Gate]:
         ),
         Gate(
             'no direct iOS helper snippets',
-            [str(Path('tools/lint/no-direct-ios-helper')), *make_files],
+            [str(Path('tools/lint/no-direct-apple-helper')), *make_files],
             applies=has_any(make_files),
             reason='no Makefiles',
         ),
         Gate('swift package tests', ['swift', 'test']),
         Gate(
             'shellcheck product-neutral scripts',
-            [str(Path('tools/iosx')), 'lint', 'shellcheck', *shell_files],
+            [str(Path('tools/apple')), 'lint', 'shellcheck', *shell_files],
             applies=has_any(shell_files),
             reason='no shell scripts',
         ),
         Gate(
             'shfmt product-neutral scripts',
-            [str(Path('tools/iosx')), 'lint', 'shfmt', *shell_files],
+            [str(Path('tools/apple')), 'lint', 'shfmt', *shell_files],
             applies=has_any(shell_files),
             reason='no shell scripts',
         ),
@@ -254,11 +254,11 @@ def gates() -> list[Gate]:
             applies=has_any(python_files),
             reason='no Python scripts',
         ),
-        Gate('editorconfig checker', [str(Path('tools/iosx')), 'lint', 'editorconfig']),
+        Gate('editorconfig checker', [str(Path('tools/apple')), 'lint', 'editorconfig']),
         Gate(
             'typos repository scan',
             [
-                str(Path('tools/iosx')),
+                str(Path('tools/apple')),
                 'lint',
                 'typos',
                 '--hidden',
@@ -272,13 +272,13 @@ def gates() -> list[Gate]:
         ),
         Gate(
             'yamllint strict YAML',
-            [str(Path('tools/iosx')), 'lint', 'yamllint', *yaml_files],
+            [str(Path('tools/apple')), 'lint', 'yamllint', *yaml_files],
             applies=has_any(yaml_files),
             reason='no YAML files',
         ),
         Gate(
             'taplo TOML lint',
-            [str(Path('tools/iosx')), 'lint', 'taplo', *toml_files],
+            [str(Path('tools/apple')), 'lint', 'taplo', *toml_files],
             applies=has_any(toml_files),
             reason='no TOML files',
         ),
@@ -290,14 +290,14 @@ def gates() -> list[Gate]:
         ),
         Gate(
             'checkmake Makefiles',
-            [str(Path('tools/iosx')), 'lint', 'checkmake', *make_files],
+            [str(Path('tools/apple')), 'lint', 'checkmake', *make_files],
             applies=has_any(make_files),
             reason='no Makefiles',
         ),
         Gate(
             'markdownlint current docs',
             [
-                str(Path('tools/iosx')),
+                str(Path('tools/apple')),
                 'lint',
                 'markdown',
                 '**/*.md',
@@ -310,7 +310,7 @@ def gates() -> list[Gate]:
         ),
         Gate(
             'lychee offline docs links',
-            [str(Path('tools/iosx')), 'lint', 'lychee', *markdown_files],
+            [str(Path('tools/apple')), 'lint', 'lychee', *markdown_files],
             applies=has_any(markdown_files),
             reason='no markdown files',
         ),

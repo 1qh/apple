@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-ios-sim: product-neutral simulator helpers
+apple-sim: product-neutral simulator helpers
 
 Commands:
   boot-wait --name <simulator-name|udid> [--timeout <seconds>] [--open]
@@ -34,7 +34,7 @@ USAGE
 }
 
 fail() {
-  printf 'ios-sim: %s\n' "$1" >&2
+  printf 'apple-sim: %s\n' "$1" >&2
   exit 1
 }
 

@@ -36,7 +36,7 @@ trap cleanup EXIT
 build_swiftlint_overlay_config() {
   local overlay="$1"
   local merged
-  merged="$(mktemp -t iosx-swiftlint.XXXXXX.yml)"
+  merged="$(mktemp -t apple-swiftlint.XXXXXX.yml)"
   CLEANUP_FILES+=("$merged")
   {
     printf 'parent_config: %s\n\n' "$SWIFTLINT_CONFIG"

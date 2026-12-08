@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-ios-xcode: product-neutral Xcode helper commands
+apple-xcode: product-neutral Xcode helper commands
 
 Commands:
   export-options --team-id <team-id> --output <plist-path> [--method <method>] [--destination <destination>] [--signing-style <automatic|manual>] [--signing-certificate <name>] [--provisioning-profile <bundle-id=profile-name>]
@@ -14,7 +14,7 @@ USAGE
 }
 
 fail() {
-  printf 'ios-xcode: %s\n' "$1" >&2
+  printf 'apple-xcode: %s\n' "$1" >&2
   exit 1
 }
 
@@ -92,7 +92,7 @@ data = {
 style = os.environ.get('SIGNING_STYLE_VALUE', '')
 if style:
     if style not in {'automatic', 'manual'}:
-        raise SystemExit('ios-xcode: --signing-style must be automatic or manual')
+        raise SystemExit('apple-xcode: --signing-style must be automatic or manual')
     data['signingStyle'] = style
 certificate = os.environ.get('SIGNING_CERTIFICATE_VALUE', '')
 if certificate:
@@ -103,10 +103,10 @@ for raw in profiles_raw.splitlines():
     if not raw:
         continue
     if '=' not in raw:
-        raise SystemExit('ios-xcode: --provisioning-profile must be bundle-id=profile-name')
+        raise SystemExit('apple-xcode: --provisioning-profile must be bundle-id=profile-name')
     bundle, profile = raw.split('=', 1)
     if not bundle or not profile:
-        raise SystemExit('ios-xcode: --provisioning-profile must be bundle-id=profile-name')
+        raise SystemExit('apple-xcode: --provisioning-profile must be bundle-id=profile-name')
     profiles[bundle] = profile
 if profiles:
     data['provisioningProfiles'] = profiles

@@ -17,16 +17,16 @@ indent_style = tab
 [*.sh]
 indent_size = 2
 
-[tools/ios-device]
+[tools/apple-device]
 indent_size = 2
 
-[tools/ios-sim]
+[tools/apple-sim]
 indent_size = 2
 
-[tools/ios-xcode]
+[tools/apple-xcode]
 indent_size = 2
 
-[tools/iosx]
+[tools/apple]
 indent_size = 2
 
 [tools/install-local]
@@ -41,5 +41,5 @@ indent_size = 2
 [tools/lint/no-direct-bundle-config]
 indent_size = 2
 
-[tools/lint/no-direct-ios-helper]
+[tools/lint/no-direct-apple-helper]
 indent_size = 4
