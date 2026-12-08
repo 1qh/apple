@@ -204,7 +204,7 @@ team_id() {
     esac
     shift || true
   done
-  if printf '%s' "$explicit_team_id" | grep -Eq '^[A-Z0-9]{10}$'; then
+  if [[ $explicit_team_id =~ ^[A-Z0-9]{10}$ ]]; then
     printf '%s\n' "$explicit_team_id"
     return
   fi
@@ -218,7 +218,7 @@ team_id() {
       local profile_team
       profile_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$plist" 2>/dev/null || true)"
       rm -f "$plist"
-      if printf '%s' "$profile_team" | grep -Eq '^[A-Z0-9]{10}$'; then
+      if [[ $profile_team =~ ^[A-Z0-9]{10}$ ]]; then
         printf '%s\n' "$profile_team"
         return
       fi

@@ -229,7 +229,7 @@ boot_wait() {
   fi
   local deadline
   deadline=$(($(date +%s) + timeout))
-  while ! xcrun simctl list devices booted 2>/dev/null | grep -Fq "$name"; do
+  while ! grep -Fq "$name" <<<"$(xcrun simctl list devices booted 2>/dev/null)"; do
     if [ "$(date +%s)" -gt "$deadline" ]; then
       fail "simulator boot timeout ${timeout}s for '$name'"
     fi

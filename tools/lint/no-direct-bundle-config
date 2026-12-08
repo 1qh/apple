@@ -21,8 +21,8 @@ scan_path() {
   find "$root" \
     \( -path '*/.git' -o -path '*/.build' -o -path '*/DerivedData' -o -path '*/build' \) -prune \
     -o -type f -name '*.swift' -print | while IFS= read -r file; do
-    scan_file "$file"
-  done
+      scan_file "$file"
+    done
 }
 
 scan_file() {

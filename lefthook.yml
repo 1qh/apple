@@ -1,0 +1,4 @@
+pre-push:
+  commands:
+    gate:
+      run: tools/lint/run-all
