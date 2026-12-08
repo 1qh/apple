@@ -204,6 +204,9 @@ def gates() -> list[Gate]:
         Gate('apple doctor fast contract', [str(Path('tools/apple')), 'doctor', '--fast']),
         Gate('no direct Bundle config selftest', [str(Path('tools/lint/no-direct-bundle-config')), '--selftest']),
         Gate('Swift gate bundle selftest', [str(Path('tools/lint/run-swift-gates')), '--selftest']),
+        Gate('Swift features selftest', [str(Path('tools/lint/swift-features')), '--selftest']),
+        Gate('Brewfile covers every required tool', [str(Path('tools/apple-update')), '--selftest']),
+        Gate('Swift features current with the installed compiler', [str(Path('tools/lint/swift-features'))]),
         Gate(
             'no raw localizedDescription selftest',
             [str(Path('tools/lint/no-raw-localized-description')), '--selftest'],

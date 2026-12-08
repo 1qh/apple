@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Refuse a Package.swift that leaves off any upcoming feature or optional check the installed compiler supports."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+LANGUAGE_MODE = 6
+UPCOMING = re.compile(r'\.enableUpcomingFeature\(\s*"(\w+)"\s*\)')
+OPTIONAL_SETTINGS = {"StrictMemorySafety": re.compile(r"\.strictMemorySafety\(\s*\)")}
+WARNINGS_AS_ERRORS = re.compile(r"\.treatAllWarnings\(\s*as:\s*\.error\s*\)")
+
+
+def supported() -> dict[str, list[dict[str, str]]]:
+    """Ask the installed compiler which features it supports.
+
+    Returns:
+        The compiler's feature table.
+
+    """
+    result = subprocess.run(["swiftc", "-print-supported-features"], capture_output=True, text=True, check=True)
+    return json.loads(result.stdout)["features"]
+
+
+def missing(manifest: str, features: dict[str, list[dict[str, str]]]) -> list[str]:
+    """Name every feature the manifest leaves off that the compiler supports beyond the language mode.
+
+    Returns:
+        The missing feature names, upcoming first.
+
+    """
+    enabled = set(UPCOMING.findall(manifest))
+    wanted = [f["name"] for f in features["upcoming"] if int(f.get("enabled_in", "0")) > LANGUAGE_MODE]
+    gaps = [name for name in wanted if name not in enabled]
+    gaps += [name for name, pattern in OPTIONAL_SETTINGS.items() if not pattern.search(manifest)]
+    if not WARNINGS_AS_ERRORS.search(manifest):
+        gaps.append("treatAllWarnings(as: .error)")
+    return gaps
+
+
+def selftest() -> None:
+    table = {
+        "upcoming": [{"name": "Old", "enabled_in": "6"}, {"name": "New", "enabled_in": "7"}],
+        "optional": [{"name": "StrictMemorySafety"}],
+    }
+    full = '.enableUpcomingFeature("New") .strictMemorySafety() .treatAllWarnings(as: .error)'
+    checks = [
+        missing(full, table) == [],
+        missing("", table) == ["New", "StrictMemorySafety", "treatAllWarnings(as: .error)"],
+        missing(full.replace('"New"', '"Other"'), table) == ["New"],
+    ]
+    if not all(checks):
+        print("FAIL: swift-features selftest failed", file=sys.stderr)
+        sys.exit(1)
+    print("ok")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--selftest", action="store_true")
+    if parser.parse_args().selftest:
+        selftest()
+        return
+    gaps = missing((ROOT / "Package.swift").read_text(), supported())
+    if gaps:
+        named = ", ".join(gaps)
+        print(f"FAIL: Package.swift leaves off what the installed compiler supports: {named}", file=sys.stderr)
+        sys.exit(1)
+    print("ok")
+
+
+if __name__ == "__main__":
+    main()

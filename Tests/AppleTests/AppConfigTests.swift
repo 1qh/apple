@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @Test
-internal func `app identity requires explicit names`() throws {
+internal func `app identity requires explicit names`() {
     #expect(throws: SubstrateConfigError.missingValue("displayName")) {
         _ = try AppIdentity(displayName: " ", bundleIdentifier: "com.example.app", urlScheme: "example")
     }
@@ -18,7 +18,7 @@ internal func `production backend rejects localhost`() throws {
 }
 
 @Test
-internal func `auto invite requires beta group`() throws {
+internal func `auto invite requires beta group`() {
     #expect(throws: SubstrateConfigError.missingValue("betaGroupName required when autoInviteTesters is true")) {
         _ = try ReleaseChannel(autoInviteTesters: true)
     }
@@ -58,7 +58,7 @@ internal func `info dictionary config trims required string values`() throws {
 }
 
 @Test
-internal func `info dictionary config treats unresolved xcode placeholders as absent`() throws {
+internal func `info dictionary config treats unresolved xcode placeholders as absent`() {
     let config = InfoDictionaryConfig(values: ["POSTHOG_API_KEY": "$(POSTHOG_API_KEY)"])
     #expect(config.optionalString("POSTHOG_API_KEY") == nil)
     #expect(throws: SubstrateConfigError.missingValue("POSTHOG_API_KEY")) {
@@ -89,7 +89,7 @@ internal func `info dictionary config reads an absent toggle as off`() throws {
 }
 
 @Test
-internal func `info dictionary config rejects malformed booleans`() throws {
+internal func `info dictionary config rejects malformed booleans`() {
     let config = InfoDictionaryConfig(values: ["FEATURE": "sometimes"])
     #expect(throws: SubstrateConfigError.invalidValue(name: "FEATURE", reason: "expected boolean")) {
         _ = try config.toggle("FEATURE")
@@ -103,7 +103,7 @@ internal func `info dictionary config validates required URLs`() throws {
 }
 
 @Test
-internal func `info dictionary config rejects URLs without allowed origin`() throws {
+internal func `info dictionary config rejects URLs without allowed origin`() {
     let config = InfoDictionaryConfig(values: ["API_BASE": "file:///tmp/data.json"])
     #expect(throws: SubstrateConfigError.invalidURL("API_BASE requires URL with allowed scheme")) {
         _ = try config.requiredURL("API_BASE")
@@ -140,8 +140,10 @@ internal func `debug backend override rejects non origin URLs`() throws {
     let overrides = try DebugBackendOverrideStore(store: store)
     store.setString("file:///tmp/data.json", forKey: DebugBackendOverrideStore.defaultStorageKey)
 
-    #expect(throws: SubstrateConfigError
-        .invalidURL("\(DebugBackendOverrideStore.defaultStorageKey) requires URL with allowed scheme")) {
+    let refusal = SubstrateConfigError.invalidURL(
+        "\(DebugBackendOverrideStore.defaultStorageKey) requires URL with allowed scheme",
+    )
+    #expect(throws: refusal) {
         _ = try overrides.loadURL()
     }
 }
@@ -201,7 +203,7 @@ internal func `app version info reads display and numeric build from info dictio
 }
 
 @Test
-internal func `app version info rejects missing or non numeric builds`() throws {
+internal func `app version info rejects missing or non numeric builds`() {
     let missing = InfoDictionaryConfig(values: [:])
     #expect(throws: SubstrateConfigError.self) {
         _ = try AppVersionInfo.currentBuild(from: missing)

@@ -1,5 +1,5 @@
 public import Foundation
-@preconcurrency public import LocalAuthentication
+public import LocalAuthentication
 
 @preconcurrency
 @MainActor
@@ -17,9 +17,13 @@ public enum BiometricAuthentication {
     }
 
     public static func canEvaluateBiometrics() -> Bool {
-        let context = LAContext()
+        canEvaluate(.deviceOwnerAuthenticationWithBiometrics, in: LAContext())
+    }
+
+    /// The SDK offers this check only with an Objective-C error out-pointer, so this is its 1 `unsafe` call site.
+    private static func canEvaluate(_ policy: LAPolicy, in context: LAContext) -> Bool {
         var error: NSError?
-        return context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)
+        return unsafe context.canEvaluatePolicy(policy, error: &error)
     }
 
     public static func authenticate(
@@ -29,12 +33,11 @@ public enum BiometricAuthentication {
     ) async -> LAContext? {
         let context = LAContext()
         context.touchIDAuthenticationAllowableReuseDuration = allowableReuseDuration
-        var evalError: NSError?
         let policy: LAPolicy
-        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &evalError) {
+        if canEvaluate(.deviceOwnerAuthenticationWithBiometrics, in: context) {
             policy = .deviceOwnerAuthenticationWithBiometrics
         } else if fallbackToDeviceOwnerAuthentication {
-            guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &evalError) else {
+            guard canEvaluate(.deviceOwnerAuthentication, in: context) else {
                 return nil
             }
 

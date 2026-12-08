@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Bring every gate tool to its newest release, then run the whole gate so a new rule or tool version fails here first.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+BREWFILE="${ROOT}/Brewfile"
+LOG="${TMPDIR:-/tmp}/apple-update.log"
+
+fail() {
+  printf 'FAIL: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  printf 'Usage: apple update [--no-gate|--selftest|--schedule]\n'
+  printf 'Upgrades every Brewfile tool to its newest release, then runs tools/lint/run-all unless --no-gate.\n'
+}
+
+# Every Homebrew-installed tool apple doctor requires, named by the command it puts on PATH.
+brewfile_commands() {
+  sed -n 's/^brew "\([^"]*\)".*/\1/p' "${BREWFILE}" | sed -e 's|.*/||' -e 's/^typos-cli$/typos/'
+}
+
+# The tools apple doctor requires, read from its own lists, less those macOS and Xcode ship.
+doctor_tools() {
+  awk '/^required_(fast|on_demand)_external_tools\(\)/ { inside = 1; next } inside && /^TOOLS$/ { inside = 0 } inside && !/cat <</' \
+    "${ROOT}/tools/apple" | grep -v -x -E 'codesign|file|git|ipconfig|python3|security|swift|xcrun'
+}
+
+selftest() {
+  [ -f "${BREWFILE}" ] || fail "missing ${BREWFILE}"
+  local required
+  required="$(doctor_tools)"
+  [ -n "${required}" ] || fail 'read no required tool from tools/apple'
+  local listed
+  listed="$(brewfile_commands)"
+  local tool
+  while IFS= read -r tool; do
+    grep -qx "${tool}" <<<"${listed}" || fail "Brewfile does not install ${tool}, which apple doctor requires"
+  done <<<"${required}"
+  printf 'ok\n'
+}
+
+# Install the daily run as a LaunchAgent, idempotently: 05:00, after mslite's 04:00 release; a failure raises a notification.
+schedule() {
+  local label=dev.apple-substrate.update
+  local plist="${HOME}/Library/LaunchAgents/${label}.plist"
+  local logs="${HOME}/Library/Logs/apple-update"
+  mkdir -p "${HOME}/Library/LaunchAgents" "${logs}"
+  cat >"${plist}.new" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${label}</string>
+  <key>ProgramArguments</key><array>
+    <string>/bin/sh</string><string>-c</string>
+    <string>${ROOT}/tools/apple-update || osascript -e 'display notification "apple update or its gate failed; log ${logs}/update.out" with title "apple"'</string>
+  </array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>0</integer></dict>
+  <key>StandardOutPath</key><string>${logs}/update.out</string>
+  <key>StandardErrorPath</key><string>${logs}/update.out</string>
+</dict>
+</plist>
+EOF
+  plutil -lint "${plist}.new" >/dev/null
+  mv "${plist}.new" "${plist}"
+  launchctl bootout "gui/$(id -u)/${label}" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "${plist}"
+  printf 'ok\n'
+}
+
+case "${1:-}" in
+  --schedule)
+    schedule
+    exit 0
+    ;;
+  --help | -h)
+    usage
+    exit 0
+    ;;
+  --selftest)
+    selftest
+    exit 0
+    ;;
+  --no-gate | "") ;;
+  *)
+    fail "unknown option: $1"
+    ;;
+esac
+
+command -v brew >/dev/null 2>&1 || fail 'missing required tool: brew'
+if ! { brew update && brew bundle install --file "${BREWFILE}" --upgrade; } >"${LOG}" 2>&1; then
+  cat "${LOG}" >&2
+  fail "brew upgrade failed; log ${LOG}"
+fi
+if [ "${1:-}" != "--no-gate" ]; then
+  "${ROOT}/tools/lint/run-all" >/dev/null
+fi
+printf 'ok\n'

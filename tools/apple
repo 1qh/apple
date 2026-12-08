@@ -81,6 +81,7 @@ command_specs() {
 doctor	apple doctor [--fast|--all] [--json]	verify the installed substrate CLI can find required reusable helpers; --fast excludes on-demand dead-code tooling
 version	apple version [--json]	print the substrate git revision behind this apple installation
 commands	apple commands [--json]	list the public apple command contract
+update	apple update [--no-gate|--selftest]	upgrade every Brewfile gate tool to its newest release, then run the whole gate
 path	apple path [--json] $(path_usage_targets)	print canonical paths for tools that require config files
 device	apple device <subcommand> [args...]	run physical-device and LAN discovery helpers
 sim	apple sim <subcommand> [args...]	run simulator boot/install/launch/reset/push helpers
@@ -342,6 +343,10 @@ case "${1:-}" in
   commands)
     shift
     commands "$@"
+    ;;
+  update)
+    shift
+    exec "${ROOT}/tools/apple-update" "$@"
     ;;
   doctor)
     shift

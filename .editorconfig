@@ -29,6 +29,9 @@ indent_size = 2
 [tools/apple]
 indent_size = 2
 
+[tools/apple-update]
+indent_size = 2
+
 [tools/install-local]
 indent_size = 2
 

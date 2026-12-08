@@ -84,6 +84,7 @@ private func appleCommandSmokeArguments() -> [(String, [String])] {
         ("doctor", ["doctor", "--fast", "--json"]),
         ("version", ["version", "--json"]),
         ("commands", ["commands", "--json"]),
+        ("update", ["update", "--help"]),
         ("path", ["path", "--json", "root"]),
         ("device", ["device", "--help"]),
         ("sim", ["sim", "--help"]),
