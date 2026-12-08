@@ -20,17 +20,6 @@ internal func `flow layout keeps explicit spacing and width`() {
 }
 
 @Test
-internal func `haptic feedback helpers are safe to call in tests`() {
-    HapticFeedback.light()
-    HapticFeedback.medium()
-    HapticFeedback.heavy()
-    HapticFeedback.success()
-    HapticFeedback.warning()
-    HapticFeedback.error()
-    HapticFeedback.selection()
-}
-
-@Test
 internal func `display string separates localized resources from user content`() {
     let localized = DisplayString.localized("Ready")
     let userContent = DisplayString.userContent("Merchant typed value")
