@@ -11,6 +11,7 @@ public struct CodableDefaultsStore<Value: Codable> {
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
 
+    /// Stores 1 `Value` under `key` in `defaults`.
     public init(
         key: String,
         defaults: UserDefaults = .standard,
@@ -23,11 +24,13 @@ public struct CodableDefaultsStore<Value: Codable> {
         self.decoder = decoder
     }
 
+    /// Encodes and writes `value`, replacing any stored value.
     public func save(_ value: Value) throws {
         let data = try encoder.encode(value)
         defaults.set(data, forKey: key)
     }
 
+    /// Reads the stored value; `nil` when none is stored.
     public func load() throws -> Value? {
         guard let data = defaults.data(forKey: key) else {
             return nil
@@ -36,6 +39,7 @@ public struct CodableDefaultsStore<Value: Codable> {
         return try decoder.decode(Value.self, from: data)
     }
 
+    /// Deletes the stored value.
     public func remove() {
         defaults.removeObject(forKey: key)
     }

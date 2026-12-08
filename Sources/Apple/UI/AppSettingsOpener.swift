@@ -9,10 +9,12 @@ public import UIKit
 /// delegates the UIKit handoff to `ExternalURLOpener`.
 public enum AppSettingsOpener {
     #if canImport(UIKit)
+    /// The URL of this app's page in Settings.
     public static var settingsURL: URL? {
         URL(string: UIApplication.openSettingsURLString)
     }
 
+    /// Opens this app's page in Settings; `completion` gets whether it opened.
     @preconcurrency
     @MainActor
     public static func open(completion: ((Bool) -> Void)? = nil) {

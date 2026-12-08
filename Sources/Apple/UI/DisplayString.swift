@@ -11,6 +11,7 @@ public enum DisplayString: Equatable {
 }
 
 extension Text {
+    /// Renders a localized resource as localized text, user content verbatim.
     public init(_ value: DisplayString) {
         switch value {
         case let .localized(resource):

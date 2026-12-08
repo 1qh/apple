@@ -1,25 +1,32 @@
 public import Foundation
 public import LocalAuthentication
 
+/// Face ID and Touch ID through LocalAuthentication.
 @preconcurrency
 @MainActor
 public enum BiometricAuthentication {
+    /// The context of the evaluation in flight, if any.
     public private(set) static var currentContext: LAContext?
 
+    /// Invalidates and drops the current context.
     public static func discardContext() {
         currentContext = nil
     }
 
+    /// A context that never prompts, for checks that must stay silent.
     nonisolated public static func nonInteractiveContext() -> LAContext {
         let context = LAContext()
         context.interactionNotAllowed = true
         return context
     }
 
+    /// Tells whether biometrics are enrolled and allowed on this device.
     public static func canEvaluateBiometrics() -> Bool {
         canEvaluate(.deviceOwnerAuthenticationWithBiometrics, in: LAContext())
     }
 
+    /// Prompts with `reason` (biometrics, or the passcode when allowed); the passed context becomes `currentContext`, `nil` on
+    /// refusal.
     public static func authenticate(
         reason: String,
         allowableReuseDuration: TimeInterval = 10,

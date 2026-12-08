@@ -12,7 +12,6 @@ disabled_rules:
   - explicit_self
   - explicit_type_interface
   - extension_access_modifier
-  - missing_docs
   - no_magic_numbers
   - required_deinit
 

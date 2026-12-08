@@ -11,6 +11,7 @@ public struct CodableFileStore<Value: Codable> {
     private let decoder: JSONDecoder
     private let defaultValue: Value
 
+    /// Stores 1 `Value` in the file at `fileURL`; `defaultValue` stands in while no file exists.
     public init(
         fileURL: URL,
         defaultValue: Value,
@@ -23,6 +24,7 @@ public struct CodableFileStore<Value: Codable> {
         self.decoder = decoder
     }
 
+    /// Reads the file's value, or `defaultValue` when no file exists.
     public func load() throws -> Value {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             return defaultValue
@@ -32,6 +34,7 @@ public struct CodableFileStore<Value: Codable> {
         return try decoder.decode(Value.self, from: data)
     }
 
+    /// Encodes `value` and writes the file atomically, creating its folder.
     public func save(_ value: Value) throws {
         let directory = fileURL.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -39,6 +42,7 @@ public struct CodableFileStore<Value: Codable> {
         try data.write(to: fileURL, options: .atomic)
     }
 
+    /// Deletes the file.
     public func remove() throws {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             return

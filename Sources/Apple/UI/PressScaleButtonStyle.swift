@@ -30,6 +30,7 @@ public struct PressScaleButtonStyle: ButtonStyle {
 }
 
 extension ButtonStyle where Self == PressScaleButtonStyle {
+    /// A button style that shrinks while pressed, without motion under Reduce Motion.
     public static var pressScale: PressScaleButtonStyle {
         PressScaleButtonStyle()
     }
