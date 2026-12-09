@@ -20,12 +20,15 @@ class Gate:
 
 
 def project_files(pattern: str) -> list[str]:
-    matches: list[str] = []
-    for path in ROOT.rglob(pattern):
-        if any(part in EXCLUDED_DIRS for part in path.relative_to(ROOT).parts):
-            continue
-        if path.is_file():
-            matches.append(str(path.relative_to(ROOT)))
+    # git lists tracked and untracked files and leaves out ignored ones, so lane reports and build output stay unread
+    listed = subprocess.run(
+        ['git', '-C', str(ROOT), 'ls-files', '-co', '--exclude-standard', '--', f'**/{pattern}', pattern],
+        check=True, capture_output=True, text=True,
+    ).stdout.splitlines()
+    matches = [
+        name for name in set(listed)
+        if (ROOT / name).is_file() and not any(part in EXCLUDED_DIRS for part in Path(name).parts)
+    ]
     return sorted(matches)
 
 
@@ -309,11 +312,7 @@ def gates() -> list[Gate]:
                 str(Path('tools/apple')),
                 'lint',
                 'markdown',
-                '**/*.md',
-                '#.git',
-                '#**/.build/**',
-                '#**/.swiftpm/**',
-                '#.lane-*.md',
+                *markdown_files,
             ],
             applies=has_any(markdown_files),
             reason='no markdown files',
