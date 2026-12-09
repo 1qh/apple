@@ -313,6 +313,7 @@ def gates() -> list[Gate]:
                 '#.git',
                 '#**/.build/**',
                 '#**/.swiftpm/**',
+                '#.lane-*.md',
             ],
             applies=has_any(markdown_files),
             reason='no markdown files',
