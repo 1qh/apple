@@ -2,7 +2,8 @@ pre-push:
   commands:
     gate:
       run: >-
-        if [ -n "$(git status --porcelain)" ]; then
+        dirty=$(git status --porcelain) || { echo "pre-push: git status failed, so the tree's state is unknown" >&2; exit 1; };
+        if [ -n "$dirty" ]; then
         echo "pre-push: the tree holds uncommitted or untracked changes, so the gate would judge a tree other than the one pushed; commit or remove them" >&2;
         exit 1;
         fi;

@@ -18,11 +18,12 @@ scan_path() {
     esac
     return
   fi
-  find "$root" \
+  # the loop runs in this shell, never a pipeline subshell, so FOUND set by scan_file reaches the verdict
+  while IFS= read -r -d '' file; do
+    scan_file "$file"
+  done < <(find "$root" \
     \( -path '*/.git' -o -path '*/.build' -o -path '*/DerivedData' -o -path '*/build' \) -prune \
-    -o -type f -name '*.swift' -print | while IFS= read -r file; do
-      scan_file "$file"
-    done
+    -o -type f -name '*.swift' -print0)
 }
 
 scan_file() {
@@ -65,6 +66,11 @@ SWIFT
   FOUND=0
   scan_path "$tmp/bad.swift" 2>/dev/null || true
   [ "$FOUND" = 1 ] || fail "selftest bad fixture was not detected"
+  mkdir "$tmp/dir"
+  cp "$tmp/bad.swift" "$tmp/dir/bad.swift"
+  FOUND=0
+  scan_path "$tmp/dir" 2>/dev/null || true
+  [ "$FOUND" = 1 ] || fail "selftest bad fixture inside a directory was not detected"
   printf 'ok\n'
 }
 
