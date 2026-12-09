@@ -6,3 +6,4 @@ DerivedData/
 *.xcuserstate
 __pycache__/
 *.pyc
+.lane-*.md
