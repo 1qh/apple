@@ -28,18 +28,19 @@ USAGE
 }
 
 fail() {
-  printf 'apple: %s\n' "$1" >&2
+  printf 'apple: %s\n' "${1:?usage: apple <argument>}" >&2
   exit 1
 }
 
 exec_tool() {
-  local tool="$1"
+  local tool="${1:?usage: apple <argument>}"
   shift
   [ -x "$tool" ] || fail "missing executable: $tool"
   exec "$tool" "$@"
 }
 
 json_escape() {
+  [ "$#" -ge 1 ] || fail 'usage: json_escape <value>'
   local value="$1"
   value="${value//\\/\\\\}"
   value="${value//\"/\\\"}"

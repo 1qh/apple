@@ -22,12 +22,12 @@ EOF
 }
 
 fail() {
-  printf 'apple-device: %s\n' "$1" >&2
+  printf 'apple-device: %s\n' "${1:?usage: apple-device <argument>}" >&2
   exit 1
 }
 
 require_value() {
-  local name="$1"
+  local name="${1:?usage: apple-device <argument>}"
   local value="${2:-}"
   if [ -z "$value" ]; then
     fail "$name is required"
@@ -37,14 +37,14 @@ require_value() {
 simulator_udid() {
   local name="${IOS_SUBSTRATE_SIMULATOR_NAME:-}"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-device <argument>}" in
       --name)
         shift
         name="${1:-}"
         ;;
-      *) fail "unknown simulator-udid option: $1" ;;
+      *) fail "unknown simulator-udid option: ${1:?usage: apple-device <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-device <option> <value>'
   done
   require_value '--name' "$name"
   SIM_NAME="$name" xcrun simctl list devices -j 2>/dev/null | python3 -c '
@@ -77,7 +77,7 @@ for line in text.splitlines():
     if match:
         print(match.group(1))
         raise SystemExit(0)
-' || true)"
+')" || fail 'physical device discovery failed'
   if [ -z "$udid" ]; then
     udid="$(xcrun xctrace list devices 2>/dev/null | python3 -c '
 import re
@@ -95,7 +95,7 @@ for line in text.splitlines():
         if match:
             print(match.group(1))
             raise SystemExit(0)
-' || true)"
+')" || fail 'physical device discovery failed'
   fi
   require_value 'physical device UDID' "$udid"
   printf '%s\n' "$udid"
@@ -105,7 +105,7 @@ list_devices() {
   local json_output=""
   local table_output=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-device <argument>}" in
       --json-output)
         shift
         json_output="${1:-}"
@@ -114,9 +114,9 @@ list_devices() {
         shift
         table_output="${1:-}"
         ;;
-      *) fail "unknown list-devices option: $1" ;;
+      *) fail "unknown list-devices option: ${1:?usage: apple-device <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-device <option> <value>'
   done
   require_value '--json-output' "$json_output"
   if [ -n "$table_output" ]; then
@@ -131,7 +131,7 @@ app_info() {
   local bundle_id=""
   local json_output=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-device <argument>}" in
       --device)
         shift
         udid="${1:-}"
@@ -144,9 +144,9 @@ app_info() {
         shift
         json_output="${1:-}"
         ;;
-      *) fail "unknown app-info option: $1" ;;
+      *) fail "unknown app-info option: ${1:?usage: apple-device <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-device <option> <value>'
   done
   require_value '--device' "$udid"
   require_value '--bundle-id' "$bundle_id"
@@ -159,7 +159,7 @@ install_launch() {
   local bundle_id=""
   local udid=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-device <argument>}" in
       --app)
         shift
         app="${1:-}"
@@ -172,9 +172,9 @@ install_launch() {
         shift
         udid="${1:-}"
         ;;
-      *) fail "unknown install-launch option: $1" ;;
+      *) fail "unknown install-launch option: ${1:?usage: apple-device <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-device <option> <value>'
   done
   require_value '--app' "$app"
   require_value '--bundle-id' "$bundle_id"
@@ -191,7 +191,7 @@ team_id() {
   local explicit_team_id="${TEAM_ID:-}"
   local team_name="${TEAM_NAME:-}"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-device <argument>}" in
       --team-id)
         shift
         explicit_team_id="${1:-}"
@@ -200,9 +200,9 @@ team_id() {
         shift
         team_name="${1:-}"
         ;;
-      *) fail "unknown team-id option: $1" ;;
+      *) fail "unknown team-id option: ${1:?usage: apple-device <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-device <option> <value>'
   done
   if [[ $explicit_team_id =~ ^[A-Z0-9]{10}$ ]]; then
     printf '%s\n' "$explicit_team_id"
@@ -210,13 +210,19 @@ team_id() {
   fi
 
   local profile=""
-  profile="$(find "${HOME}/Library/Developer/Xcode/UserData/Provisioning Profiles" -type f -name "*.mobileprovision" -exec stat -f "%m %N" {} + 2>/dev/null | sort -rn | sed "s/^[0-9]* //" | head -1 || true)"
+  local profiles_dir="${HOME}/Library/Developer/Xcode/UserData/Provisioning Profiles"
+  if [ -d "$profiles_dir" ]; then
+    profile="$(find "$profiles_dir" -type f -name "*.mobileprovision" -exec stat -f "%m %N" {} + 2>/dev/null | sort -rn | sed "s/^[0-9]* //" | head -1)" || fail 'signing identity discovery failed'
+  fi
   if [ -n "$profile" ]; then
     local plist
     plist="$(mktemp -t apple-profile.XXXXXX.plist)"
     if security cms -D -i "$profile" >"$plist" 2>/dev/null; then
       local profile_team
-      profile_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$plist" 2>/dev/null || true)"
+      if ! profile_team="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$plist")"; then
+        rm -f "$plist"
+        fail "cannot read team identifier: $profile"
+      fi
       rm -f "$plist"
       if [[ $profile_team =~ ^[A-Z0-9]{10}$ ]]; then
         printf '%s\n' "$profile_team"
@@ -224,6 +230,7 @@ team_id() {
       fi
     else
       rm -f "$plist"
+      fail "cannot decode provisioning profile: $profile"
     fi
   fi
 
@@ -232,7 +239,7 @@ team_id() {
     identity_filter="Apple Development: $team_name ("
   fi
   local cert_team
-  cert_team="$(security find-identity -v -p codesigning 2>/dev/null | grep -F "$identity_filter" | sed -nE 's/.*\(([A-Z0-9]{10})\).*/\1/p' | head -1 || true)"
+  cert_team="$(security find-identity -v -p codesigning 2>/dev/null | grep -F "$identity_filter" | sed -nE 's/.*\(([A-Z0-9]{10})\).*/\1/p' | head -1)" || fail 'signing identity discovery failed'
   require_value 'Apple development team id' "$cert_team"
   printf '%s\n' "$cert_team"
 }
@@ -241,7 +248,7 @@ lan_url() {
   local port=""
   local scheme="http"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-device <argument>}" in
       --port)
         shift
         port="${1:-}"
@@ -250,9 +257,9 @@ lan_url() {
         shift
         scheme="${1:-}"
         ;;
-      *) fail "unknown lan-url option: $1" ;;
+      *) fail "unknown lan-url option: ${1:?usage: apple-device <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-device <option> <value>'
   done
   require_value '--port' "$port"
   case "$scheme" in
@@ -260,9 +267,8 @@ lan_url() {
     *) fail '--scheme must be http or https' ;;
   esac
   local ip=""
-  ip="$(ipconfig getifaddr en0 2>/dev/null || true)"
-  if [ -z "$ip" ]; then
-    ip="$(ipconfig getifaddr en1 2>/dev/null || true)"
+  if ! ip="$(ipconfig getifaddr en0 2>/dev/null)" || [ -z "$ip" ]; then
+    ip="$(ipconfig getifaddr en1)" || fail 'LAN IP discovery failed on en0 and en1'
   fi
   require_value 'LAN IP address' "$ip"
   printf '%s://%s:%s\n' "$scheme" "$ip" "$port"

@@ -34,7 +34,7 @@ cleanup() {
 trap cleanup EXIT
 
 build_swiftlint_overlay_config() {
-  local overlay="$1"
+  local overlay="${1:?usage: run-swift-gates <argument>}"
   local merged
   merged="$(mktemp -t apple-swiftlint.XXXXXX.yml)"
   CLEANUP_FILES+=("$merged")
@@ -44,6 +44,8 @@ build_swiftlint_overlay_config() {
 import pathlib
 import sys
 
+if len(sys.argv) < 2:
+    sys.exit('usage: run-swift-gates <overlay>')
 path = pathlib.Path(sys.argv[1])
 for line in path.read_text().splitlines():
     if line.strip().startswith('parent_config:'):
@@ -55,7 +57,7 @@ PY
 }
 
 while [ "$#" -gt 0 ]; do
-  case "$1" in
+  case "${1:?usage: run-swift-gates <argument>}" in
     --selftest)
       [ -x "$ROOT/tools/lint/no-direct-bundle-config" ] || fail "missing no-direct-bundle-config"
       [ -x "$ROOT/tools/lint/no-raw-localized-description" ] || fail "missing no-raw-localized-description"
@@ -96,10 +98,10 @@ while [ "$#" -gt 0 ]; do
       exit 0
       ;;
     --*)
-      fail "unknown option: $1"
+      fail "unknown option: ${1:?usage: run-swift-gates <argument>}"
       ;;
     *)
-      ROOTS+=("$1")
+      ROOTS+=("${1:?usage: run-swift-gates <argument>}")
       shift
       ;;
   esac

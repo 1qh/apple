@@ -34,18 +34,18 @@ USAGE
 }
 
 fail() {
-  printf 'apple-sim: %s\n' "$1" >&2
+  printf 'apple-sim: %s\n' "${1:?usage: apple-sim <argument>}" >&2
   exit 1
 }
 
 require_value() {
-  local name="$1"
+  local name="${1:?usage: apple-sim <argument>}"
   local value="${2:-}"
   [ -n "$value" ] || fail "$name is required"
 }
 
 require_tool() {
-  command -v "$1" >/dev/null 2>&1 || fail "missing required tool: $1"
+  command -v "${1:?usage: apple-sim <argument>}" >/dev/null 2>&1 || fail "missing required tool: ${1:?usage: apple-sim <argument>}"
 }
 
 latest_ios_runtime() {
@@ -59,14 +59,14 @@ latest_ios_runtime() {
 sim_udid() {
   local name="${IOS_SUBSTRATE_SIMULATOR_NAME:-}"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --name)
         shift
         name="${1:-}"
         ;;
-      *) fail "unknown udid option: $1" ;;
+      *) fail "unknown udid option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--name' "$name"
   require_tool xcrun
@@ -82,14 +82,14 @@ sim_udid() {
 booted_udid() {
   local name="${IOS_SUBSTRATE_SIMULATOR_NAME:-}"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --name)
         shift
         name="${1:-}"
         ;;
-      *) fail "unknown booted-udid option: $1" ;;
+      *) fail "unknown booted-udid option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_tool xcrun
   require_tool jq
@@ -112,16 +112,16 @@ list_devices() {
   local booted=0
   local json=0
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --booted)
         booted=1
         ;;
       --json)
         json=1
         ;;
-      *) fail "unknown list-devices option: $1" ;;
+      *) fail "unknown list-devices option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_tool xcrun
   local args=(simctl list devices)
@@ -139,7 +139,7 @@ create_if_needed() {
   local device_type=""
   local runtime="latest-ios"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --name)
         shift
         name="${1:-}"
@@ -152,9 +152,9 @@ create_if_needed() {
         shift
         runtime="${1:-}"
         ;;
-      *) fail "unknown create-if-needed option: $1" ;;
+      *) fail "unknown create-if-needed option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--name' "$name"
   require_value '--device-type' "$device_type"
@@ -178,21 +178,29 @@ create_if_needed() {
 codesign_app() {
   local app=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --app)
         shift
         app="${1:-}"
         ;;
-      *) fail "unknown codesign-app option: $1" ;;
+      *) fail "unknown codesign-app option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--app' "$app"
   [ -d "$app" ] || fail "app bundle not found: $app"
   require_tool codesign
   require_tool file
-  find "$app" -type f -exec sh -c 'file "$1" | grep -q Mach-O && codesign --force --sign - --timestamp=none "$1" 2>/dev/null || true' _ {} \; || true
-  codesign --force --sign - --timestamp=none "$app" 2>/dev/null || true
+  find "$app" -type f -exec bash -c '
+    set -euo pipefail
+    for path do
+      kind=$(file "$path")
+      case "$kind" in
+        *Mach-O*) codesign --force --sign - --timestamp=none "$path" ;;
+      esac
+    done
+  ' _ {} + || fail "cannot sign app contents: $app"
+  codesign --force --sign - --timestamp=none "$app" || fail "cannot sign app: $app"
 }
 
 boot_wait() {
@@ -200,7 +208,7 @@ boot_wait() {
   local timeout=60
   local open_sim=0
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --name)
         shift
         name="${1:-}"
@@ -216,16 +224,21 @@ boot_wait() {
       --open)
         open_sim=1
         ;;
-      *) fail "unknown boot-wait option: $1" ;;
+      *) fail "unknown boot-wait option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--name' "$name"
   [[ "$timeout" =~ ^[0-9]+$ ]] || fail '--timeout must be a positive integer'
   require_tool xcrun
-  xcrun simctl boot "$name" >/dev/null 2>&1 || true
+  require_tool jq
+  local booted
+  booted="$(xcrun simctl list devices booted -j | jq -r --arg name "$name" '.devices[][] | select(.name == $name or .udid == $name) | .udid')" || fail "cannot read booted simulators: $name"
+  if [ -z "$booted" ]; then
+    xcrun simctl boot "$name" || fail "cannot boot simulator: $name"
+  fi
   if [ "$open_sim" -eq 1 ]; then
-    open -a Simulator >/dev/null 2>&1 || true
+    open -a Simulator || fail 'cannot open Simulator'
   fi
   local deadline
   deadline=$(($(date +%s) + timeout))
@@ -244,7 +257,7 @@ launch_app() {
   local console_pty=0
   local envs=()
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --bundle-id)
         shift
         bundle_id="${1:-}"
@@ -263,9 +276,9 @@ launch_app() {
         shift
         envs+=("${1:-}")
         ;;
-      *) fail "unknown launch option: $1" ;;
+      *) fail "unknown launch option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--bundle-id' "$bundle_id"
   require_value '--device' "$device"
@@ -293,7 +306,7 @@ install_launch() {
   local retries=8
   local retry_delay=3
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --app)
         shift
         app="${1:-}"
@@ -318,9 +331,9 @@ install_launch() {
         shift
         retry_delay="${1:-}"
         ;;
-      *) fail "unknown install-launch option: $1" ;;
+      *) fail "unknown install-launch option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--app' "$app"
   require_value '--bundle-id' "$bundle_id"
@@ -350,10 +363,12 @@ install_launch() {
       printf 'ok\n'
       return
     fi
-    sleep "$retry_delay"
     attempt=$((attempt + 1))
+    if [ "$attempt" -le "$retries" ]; then
+      sleep "$retry_delay"
+    fi
   done
-  xcrun simctl launch "$device" "$bundle_id"
+  fail "cannot launch $bundle_id on $device after $retries attempts"
 }
 
 install_app() {
@@ -361,7 +376,7 @@ install_app() {
   local device="booted"
   local sign_mode="retry"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --app)
         shift
         app="${1:-}"
@@ -374,9 +389,9 @@ install_app() {
         shift
         sign_mode="${1:-}"
         ;;
-      *) fail "unknown install option: $1" ;;
+      *) fail "unknown install option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--app' "$app"
   require_value '--device' "$device"
@@ -402,7 +417,7 @@ terminate_app() {
   local bundle_id=""
   local device="booted"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --bundle-id)
         shift
         bundle_id="${1:-}"
@@ -411,19 +426,19 @@ terminate_app() {
         shift
         device="${1:-}"
         ;;
-      *) fail "unknown terminate option: $1" ;;
+      *) fail "unknown terminate option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--bundle-id' "$bundle_id"
-  xcrun simctl terminate "$device" "$bundle_id" >/dev/null 2>&1 || true
+  xcrun simctl terminate "$device" "$bundle_id" || fail "cannot terminate $bundle_id on $device"
 }
 
 uninstall_app() {
   local bundle_id=""
   local device="booted"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --bundle-id)
         shift
         bundle_id="${1:-}"
@@ -432,25 +447,25 @@ uninstall_app() {
         shift
         device="${1:-}"
         ;;
-      *) fail "unknown uninstall option: $1" ;;
+      *) fail "unknown uninstall option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--bundle-id' "$bundle_id"
-  xcrun simctl uninstall "$device" "$bundle_id" >/dev/null 2>&1 || true
+  xcrun simctl uninstall "$device" "$bundle_id" || fail "cannot uninstall $bundle_id on $device"
 }
 
 bootstatus_device() {
   local device="booted"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
         ;;
-      *) fail "unknown bootstatus option: $1" ;;
+      *) fail "unknown bootstatus option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--device' "$device"
   xcrun simctl bootstatus "$device" -b
@@ -461,7 +476,7 @@ app_container() {
   local device="booted"
   local kind="app"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --bundle-id)
         shift
         bundle_id="${1:-}"
@@ -474,9 +489,9 @@ app_container() {
         shift
         kind="${1:-}"
         ;;
-      *) fail "unknown app-container option: $1" ;;
+      *) fail "unknown app-container option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--bundle-id' "$bundle_id"
   require_value '--device' "$device"
@@ -493,7 +508,7 @@ grant_privacy() {
   local service=""
   local timeout=10
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --bundle-id)
         shift
         bundle_id="${1:-}"
@@ -510,9 +525,9 @@ grant_privacy() {
         shift
         timeout="${1:-}"
         ;;
-      *) fail "unknown privacy option: $1" ;;
+      *) fail "unknown privacy option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--bundle-id' "$bundle_id"
   require_value '--device' "$device"
@@ -523,20 +538,22 @@ grant_privacy() {
   local deadline=$((SECONDS + timeout))
   while kill -0 "$pid" >/dev/null 2>&1; do
     if [ "$SECONDS" -ge "$deadline" ]; then
-      kill "$pid" >/dev/null 2>&1 || true
-      wait "$pid" >/dev/null 2>&1 || true
-      return 0
+      local kill_status=0
+      local wait_status=0
+      kill "$pid" || kill_status=$?
+      wait "$pid" || wait_status=$?
+      fail "privacy grant timeout for $bundle_id on $device; kill=$kill_status wait=$wait_status"
     fi
     sleep 0.5
   done
-  wait "$pid" >/dev/null 2>&1 || true
+  wait "$pid" || fail "privacy grant failed for $bundle_id on $device"
 }
 
 set_location() {
   local device="booted"
   local latlng=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
@@ -545,9 +562,9 @@ set_location() {
         shift
         latlng="${1:-}"
         ;;
-      *) fail "unknown location option: $1" ;;
+      *) fail "unknown location option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--device' "$device"
   require_value '--latlng' "$latlng"
@@ -558,7 +575,7 @@ set_ui() {
   local device="booted"
   local appearance=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
@@ -567,9 +584,9 @@ set_ui() {
         shift
         appearance="${1:-}"
         ;;
-      *) fail "unknown ui option: $1" ;;
+      *) fail "unknown ui option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--device' "$device"
   require_value '--appearance' "$appearance"
@@ -587,7 +604,7 @@ log_show() {
   local info=0
   local style=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
@@ -607,9 +624,9 @@ log_show() {
         shift
         style="${1:-}"
         ;;
-      *) fail "unknown log-show option: $1" ;;
+      *) fail "unknown log-show option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--device' "$device"
   require_value '--predicate' "$predicate"
@@ -631,7 +648,7 @@ log_stream() {
   local predicate=""
   local level=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
@@ -644,9 +661,9 @@ log_stream() {
         shift
         level="${1:-}"
         ;;
-      *) fail "unknown log-stream option: $1" ;;
+      *) fail "unknown log-stream option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--device' "$device"
   require_value '--predicate' "$predicate"
@@ -660,32 +677,32 @@ log_stream() {
 shutdown_device() {
   local device=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
         ;;
-      *) fail "unknown shutdown option: $1" ;;
+      *) fail "unknown shutdown option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--device' "$device"
-  xcrun simctl shutdown "$device" >/dev/null 2>&1 || true
+  xcrun simctl shutdown "$device" || fail "cannot shut down simulator: $device"
 }
 
 keychain_reset() {
   local device="booted"
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --device)
         shift
         device="${1:-}"
         ;;
-      *) fail "unknown keychain-reset option: $1" ;;
+      *) fail "unknown keychain-reset option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
-  xcrun simctl keychain "$device" reset >/dev/null 2>&1 || true
+  xcrun simctl keychain "$device" reset || fail "cannot reset keychain: $device"
 }
 
 push_payload() {
@@ -693,7 +710,7 @@ push_payload() {
   local device="booted"
   local payload=""
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-sim <argument>}" in
       --bundle-id)
         shift
         bundle_id="${1:-}"
@@ -706,9 +723,9 @@ push_payload() {
         shift
         payload="${1:-}"
         ;;
-      *) fail "unknown push option: $1" ;;
+      *) fail "unknown push option: ${1:?usage: apple-sim <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-sim <option> <value>'
   done
   require_value '--bundle-id' "$bundle_id"
   require_value '--payload' "$payload"
@@ -717,7 +734,7 @@ push_payload() {
 }
 
 nuke_all() {
-  xcrun simctl shutdown all >/dev/null 2>&1 || true
+  xcrun simctl shutdown all || fail 'cannot shut down all simulators'
   xcrun simctl erase all
 }
 

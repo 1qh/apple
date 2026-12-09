@@ -10,7 +10,7 @@ fail() {
 }
 
 scan_path() {
-  local root="$1"
+  local root="${1:?usage: no-direct-bundle-config <argument>}"
   [ -e "$root" ] || fail "path not found: $root"
   if [ -f "$root" ]; then
     case "$root" in
@@ -27,9 +27,15 @@ scan_path() {
 }
 
 scan_file() {
-  local file="$1"
+  local file="${1:?usage: no-direct-bundle-config <argument>}"
   local matches
-  matches="$(grep -nE "$PATTERN" "$file" || true)"
+  local status=0
+  matches="$(grep -nE "$PATTERN" "$file")" || status=$?
+  case "$status" in
+    0) ;;
+    1) return 0 ;;
+    *) return "$status" ;;
+  esac
   [ -n "$matches" ] || return 0
   while IFS= read -r match; do
     [ -n "$match" ] || continue
@@ -64,13 +70,16 @@ SWIFT
   scan_path "$tmp/allowed.swift"
   [ "$FOUND" = 0 ] || fail "selftest clean fixture failed"
   FOUND=0
-  scan_path "$tmp/bad.swift" 2>/dev/null || true
+  scan_path "$tmp/bad.swift" 2>/dev/null
   [ "$FOUND" = 1 ] || fail "selftest bad fixture was not detected"
   mkdir "$tmp/dir"
   cp "$tmp/bad.swift" "$tmp/dir/bad.swift"
   FOUND=0
-  scan_path "$tmp/dir" 2>/dev/null || true
+  scan_path "$tmp/dir" 2>/dev/null
   [ "$FOUND" = 1 ] || fail "selftest bad fixture inside a directory was not detected"
+  local status=0
+  scan_file "$tmp/missing.swift" 2>/dev/null || status=$?
+  [ "$status" = 2 ] || fail "selftest grep read error lost its status"
   printf 'ok\n'
 }
 

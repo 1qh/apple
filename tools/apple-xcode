@@ -14,12 +14,12 @@ USAGE
 }
 
 fail() {
-  printf 'apple-xcode: %s\n' "$1" >&2
+  printf 'apple-xcode: %s\n' "${1:?usage: apple-xcode <argument>}" >&2
   exit 1
 }
 
 require_value() {
-  local name="$1"
+  local name="${1:?usage: apple-xcode <argument>}"
   local value="${2:-}"
   [ -n "$value" ] || fail "$name is required"
 }
@@ -33,7 +33,7 @@ export_options() {
   local signing_certificate=""
   local profiles=()
   while [ "$#" -gt 0 ]; do
-    case "$1" in
+    case "${1:?usage: apple-xcode <argument>}" in
       --team-id)
         shift
         team_id="${1:-}"
@@ -62,9 +62,9 @@ export_options() {
         shift
         profiles+=("${1:-}")
         ;;
-      *) fail "unknown export-options option: $1" ;;
+      *) fail "unknown export-options option: ${1:?usage: apple-xcode <argument>}" ;;
     esac
-    shift || true
+    shift || fail 'usage: apple-xcode <option> <value>'
   done
   require_value '--team-id' "$team_id"
   require_value '--output' "$output"

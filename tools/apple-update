@@ -66,7 +66,13 @@ schedule() {
 EOF
   plutil -lint "${plist}.new" >/dev/null
   mv "${plist}.new" "${plist}"
-  launchctl bootout "gui/$(id -u)/${label}" 2>/dev/null || true
+  local status=0
+  launchctl print "gui/$(id -u)/${label}" >/dev/null 2>&1 || status=$?
+  case "$status" in
+    0) launchctl bootout "gui/$(id -u)/${label}" || fail "cannot unload ${label}" ;;
+    113) ;;
+    *) fail "cannot inspect ${label}: launchctl status $status" ;;
+  esac
   launchctl bootstrap "gui/$(id -u)" "${plist}"
   printf 'ok\n'
 }
@@ -86,7 +92,7 @@ case "${1:-}" in
     ;;
   --no-gate | "") ;;
   *)
-    fail "unknown option: $1"
+    fail "unknown option: ${1:?usage: apple-update <argument>}"
     ;;
 esac
 

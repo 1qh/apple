@@ -25,7 +25,7 @@ while [ "$#" -gt 0 ]; do
       retain_public=false
       ;;
     *)
-      args+=("$1")
+      args+=("${1:?usage: run-dead-code <argument>}")
       ;;
   esac
   shift
