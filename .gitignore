@@ -7,3 +7,4 @@ DerivedData/
 __pycache__/
 *.pyc
 .lane-*.md
+.work/
