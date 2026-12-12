@@ -2,7 +2,13 @@
 # Bring every gate tool to its newest release, then run the whole gate so a new rule or tool version fails here first.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+SOURCE=${BASH_SOURCE[0]}
+while [ -L "${SOURCE}" ]; do
+  SOURCE_DIR=$(cd -P "$(dirname "${SOURCE}")" && pwd)
+  SOURCE=$(readlink "${SOURCE}")
+  case "${SOURCE}" in /*) ;; *) SOURCE="${SOURCE_DIR}/${SOURCE}" ;; esac
+done
+ROOT="$(cd -P "$(dirname "${SOURCE}")/.." && pwd)"
 BREWFILE="${ROOT}/Brewfile"
 LOG="${TMPDIR:-/tmp}/apple-update.log"
 
